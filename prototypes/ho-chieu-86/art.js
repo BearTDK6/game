@@ -56,7 +56,8 @@ function stamp(g, k, x, y, r, rot = (hash(k.n + 3) - .5) * .5) {
   g.save(); g.translate(x, y); g.rotate(rot); g.lineJoin = 'round';
   stampFrame(g, kind, r); g.fillStyle = '#ffffff'; g.fill(); g.strokeStyle = c.dark; g.lineWidth = r * .09; g.stroke();
   stampFrame(g, kind, r * .84); g.globalAlpha *= .3; g.fillStyle = c.land; g.fill(); g.globalAlpha /= .3; g.lineWidth = r * .035; g.stroke();
-  motif(g, k.motif, 0, r * .48, r * .98); g.restore();
+  const im = pic('cards', k.id); if (im) { stampFrame(g, kind, r * .84); g.clip(); fitPic(g, im, -r * .9, -r * .9, r * 1.8, r * 1.8, .42); } else motif(g, k.motif, 0, r * .48, r * .98);
+  g.restore();
 }
 
 // ---- Rarity: a colour and a number of stars, so it never rests on colour alone ------------

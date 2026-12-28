@@ -23,6 +23,9 @@ After play: "sửa lại đổi quà phải đổi từ tem, điểm chỉ đổ
 After play: đổi quà: Đủ bộ châu lục; sau khi đổi: Mất tem đã đổi
 After play: "update lại là 1000 người chơi trong 7 ngày và chơi khoảng 300 lượt cho mỗi user"
 After play: quà dư: Giảm điều kiện
+After play: "3 game trên bổ sung nếu chưa có các gạch đầu dòng sau - rã item lấy lượt chơi hoặc xu - nâng cấp máy bay, móc, ... dùng xu chơi được để làm việc này - máy bay hết xăng - đổi xu lấy lượt chơi"
+After play: tiền: Gộp thành xu; rã: Chỉ tấm trùng; giới hạn đổi lượt: 30
+After play: "a có design ảnh 86 nước và 5 châu rồi nhé"; "rồi update"
 
 **Pitch:** Máy bay tự bay quanh thế giới, bạn canh gió thả dù trúng đảo để mở phong bì bưu thiếp có 5 độ hiếm, gom đủ bưu thiếp của một châu thì đổi lấy cả châu lục đó.
 
@@ -64,9 +67,13 @@ Thả trúng hay trượt đều mất một dù, 3 dù hoặc 16 đảo là h�
 - [x] 86 bưu thiếp, 5 độ hiếm: Thường 36, Hiếm 25, Sử thi 15, Huyền thoại 6, Thần thoại 4
 - [x] Độ hiếm theo độ khó: đảo càng hiếm càng nhỏ, gió càng mạnh, trôi càng nhanh; màu và số sao báo trước
 - [x] Mỗi chuyến 16 đảo, 3 dù: tự chọn đảo nào để thả
-- [x] Mảnh từ tấm trùng, đổi được tấm thiếu từ Thường đến Sử thi; Huyền thoại và Thần thoại phải tự thả trúng
+- [x] Dùng xu mua tấm thiếu từ Thường đến Sử thi khi châu gần đủ; Huyền thoại và Thần thoại phải tự thả trúng
 - [x] Đổi quà (bản thử) bằng bưu thiếp: đủ bộ 2 châu đổi quà nhỏ (10), 3 châu quà vừa (5), 4 châu quà lớn (2); bưu thiếp đã đưa thì mất, mỗi người 1 quà
-- [x] Điểm chỉ đổi lượt chơi: 200 điểm 1 lượt *(giá: guessed)*, ngoài 20 lượt mỗi ngày
+- [x] Một loại tiền là xu: nâng cấp và đổi lượt, không đổi được quà; 250 xu 1 lượt *(giá: guessed)*, đổi thêm tối đa 30 lượt mỗi ngày ngoài 20 lượt sẵn có
+- [x] Rã tấm trùng lấy xu hoặc lượt chơi
+- [x] Nâng cấp 5 cấp bằng xu: bình xăng, dù lớn, cánh vững *(chọn món và giá: guessed)*
+- [x] Hết xăng sau 16 đảo, có đồng hồ xăng
+- [x] Ảnh thiết kế thật cho 86 tấm và 5 châu, trong prototypes/pictures/
 - [x] Gió, đảo trôi, máy bay nhanh dần
 - [x] Mở từng châu: Đại Dương, Mỹ, Phi, Âu, Á; album hiện số tấm còn thiếu
 - [x] Đổi đủ bộ lấy châu lục, có màn ăn mừng và màn thắng khi đủ 5 châu

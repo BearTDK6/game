@@ -93,38 +93,25 @@ function whale(g, x, y, s, t) { g.save(); g.translate(x, y + Math.sin(t * 1.6) *
 function cloud(g, x, y, s, a) { g.save(); g.translate(x, y); g.scale(s, s); g.globalAlpha = a; g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(-46, 6, 42, 24, 0, 0, 7); g.ellipse(0, -10, 50, 34, 0, 0, 7); g.ellipse(50, 6, 44, 24, 0, 0, 7); g.fill(); g.restore(); }
 
 // ---- Continents and postcards: a real picture when PICTURES names one ---------------------
-const pics = {};
-function pic(group, id) {
-  const src = PICTURES[group][id]; if (!src) return null;
-  if (!pics[src]) { pics[src] = new Image(); pics[src].src = src; }
-  return pics[src].complete && pics[src].naturalWidth ? pics[src] : null;
-}
 function continent(g, ci, x, y, s, lit, inPlace = false) { // centred on (x,y); inPlace keeps world-map places
   const c = CONTINENTS[ci], xs = c.shape.filter((_, i) => i % 2 === 0), ys = c.shape.filter((_, i) => i % 2);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  const im = !inPlace && lit && pic('continents', c.id);
-  if (im) { const k = Math.min(420 / im.naturalWidth, 420 / im.naturalHeight) * s / 5; g.drawImage(im, x - im.naturalWidth * k / 2, y - im.naturalHeight * k / 2, im.naturalWidth * k, im.naturalHeight * k); return; }
   g.save(); g.translate(x, y); g.scale(s, s); g.translate(inPlace ? -100 : -(x0 + x1) / 2, inPlace ? -50 : -(y0 + y1) / 2);
   g.save(); g.translate(0, 2.2); smooth(g, c.shape); g.fillStyle = lit ? c.dark : '#8fa5ad'; g.fill(); g.restore();
   smooth(g, c.shape); g.fillStyle = lit ? c.land : '#dbe6e4'; g.fill(); g.strokeStyle = '#fff0c9'; g.lineWidth = 1.2; g.stroke();
   g.restore();
 }
 const cardCache = {};
-function postcard(k, w) { // a cached canvas, 3:2, drawn at twice its size
+function postcard(k, w) { // a cached canvas, 2:3 upright, drawn at twice its size
   const im = pic('cards', k.id), key = k.id + w + (im ? 'p' : '');
   if (cardCache[key]) return cardCache[key];
-  const cv = document.createElement('canvas'), h = Math.round(w * 2 / 3); cv.width = w * 2; cv.height = h * 2;
-  const g = cv.getContext('2d'), c = CONTINENTS[k.c], b = w * .035, hue = Math.round(hash(k.n + 5) * 70) + 180; g.scale(2, 2);
-  rr(g, 0, 0, w, h, w * .04, '#ffffff'); g.save(); rr(g, b, b, w - 2 * b, h - 2 * b, w * .025); g.clip();
-  if (im) { const s = Math.max(w / im.naturalWidth, h / im.naturalHeight); g.drawImage(im, (w - im.naturalWidth * s) / 2, (h - im.naturalHeight * s) / 2, im.naturalWidth * s, im.naturalHeight * s); }
+  const cv = document.createElement('canvas'), h = Math.round(w * 1.5); cv.width = w * 2; cv.height = h * 2;
+  const g = cv.getContext('2d'), c = CONTINENTS[k.c], b = w * .045, hue = Math.round(hash(k.n + 5) * 70) + 180; g.scale(2, 2);
+  rr(g, 0, 0, w, h, w * .06, '#ffffff'); g.save(); rr(g, b, b, w - 2 * b, h - 2 * b, w * .035); g.clip();
+  if (im) fitPic(g, im, b, b, w - 2 * b, h - 2 * b, .55);
   else {
-    const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, `hsl(${hue} 85% 68%)`); sky.addColorStop(1, '#fff0d0'); g.fillStyle = sky; g.fillRect(0, 0, w, h);
-    g.save(); g.translate(w * .22, h * .3); g.fillStyle = 'rgba(255,236,150,.9)'; g.beginPath(); for (let i = 0; i < 24; i++) { const q = i % 2 ? h * .13 : h * .19, a = i / 24 * Math.PI * 2; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.fill(); g.restore();
-    cloud(g, w * .6, h * .2, w / 520, .8);
-    g.fillStyle = c.dark; g.beginPath(); g.moveTo(0, h); g.lineTo(0, h * .68); g.quadraticCurveTo(w * .3, h * .5, w * .62, h * .7); g.quadraticCurveTo(w * .85, h * .56, w, h * .66); g.lineTo(w, h); g.fill();
-    g.fillStyle = c.land; g.beginPath(); g.moveTo(0, h); g.lineTo(0, h * .84); g.quadraticCurveTo(w * .5, h * .7, w, h * .84); g.lineTo(w, h); g.fill();
-    motif(g, k.motif, w * .52, h * .88, h * .68);
-    rr(g, w * .8, h * .09, w * .12, h * .22, 1, '#ffffff'); rr(g, w * .815, h * .115, w * .09, h * .17, 1, c.land); // the stamp
+    const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, `hsl(${hue} 85% 68%)`); sky.addColorStop(1, '#fff0d0'); g.fillStyle = sky; g.fillRect(0, 0, w, h); cloud(g, w * .6, h * .2, w / 340, .8);
+    g.fillStyle = c.dark; g.beginPath(); g.ellipse(w * .3, h * .95, w * .8, h * .3, 0, 0, 7); g.fill(); g.fillStyle = c.land; g.beginPath(); g.ellipse(w * .7, h, w * .9, h * .25, 0, 0, 7); g.fill(); motif(g, k.motif, w * .5, h * .82, w * .72);
   }
   g.restore(); return cardCache[key] = cv;
 }

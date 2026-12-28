@@ -46,22 +46,6 @@ function motif(g, kind, x, y, s) { g.save(); g.translate(x, y); g.scale(s, s); M
 function cloud(g, x, y, s, a) { g.save(); g.translate(x, y); g.scale(s, s); g.globalAlpha = a; g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(-46, 6, 42, 24, 0, 0, 7); g.ellipse(0, -10, 50, 34, 0, 0, 7); g.ellipse(50, 6, 44, 24, 0, 0, 7); g.fill(); g.restore(); }
 
 // ---- Real pictures, when PICTURES names one
-const pics = {};
-function pic(group, id) {
-  const src = PICTURES[group][id]; if (!src) return null;
-  if (!pics[src]) { pics[src] = new Image(); pics[src].src = src; }
-  return pics[src].complete && pics[src].naturalWidth ? pics[src] : null;
-}
-function continent(g, ci, x, y, s, lit, inPlace = false) { // centred on (x,y); inPlace keeps world-map places
-  const c = CONTINENTS[ci], xs = c.shape.filter((_, i) => i % 2 === 0), ys = c.shape.filter((_, i) => i % 2);
-  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  const im = !inPlace && lit && pic('continents', c.id);
-  if (im) { const k = Math.min(420 / im.naturalWidth, 420 / im.naturalHeight) * s / 5; g.drawImage(im, x - im.naturalWidth * k / 2, y - im.naturalHeight * k / 2, im.naturalWidth * k, im.naturalHeight * k); return; }
-  g.save(); g.translate(x, y); g.scale(s, s); g.translate(inPlace ? -100 : -(x0 + x1) / 2, inPlace ? -50 : -(y0 + y1) / 2);
-  g.save(); g.translate(0, 2.2); smooth(g, c.shape); g.fillStyle = lit ? c.dark : '#8fa5ad'; g.fill(); g.restore();
-  smooth(g, c.shape); g.fillStyle = lit ? c.land : '#dbe6e4'; g.fill(); g.strokeStyle = '#fff0c9'; g.lineWidth = 1.2; g.stroke();
-  g.restore();
-}
 // ---- Rarity
 function stars(g, x, y, r, n, c) {
   for (let i = 0; i < n; i++) { const p = [], cx = x + (i - (n - 1) / 2) * r * 2.35; for (let j = 0; j < 10; j++) { const a = -Math.PI / 2 + j * Math.PI / 5, q = j % 2 ? r * .45 : r; p.push(cx + Math.cos(a) * q, y + Math.sin(a) * q); } poly(g, p, c); }
@@ -111,17 +95,17 @@ function swimmer(g, shark, t) { // carries the runaway cargo on its back; faces 
 }
 
 const stampCache = {};
-function stamp(g, k, x, y, r) { // a postage stamp with a toothed edge: the country's landmark, or its real picture; r is half its height
+function stamp(g, k, x, y, r) { // a postage stamp with a toothed edge and the country's picture; r is half its height
   const im = pic('cards', k.id), s = r > 60 ? 340 : 130, key = k.id + s + (im ? 'p' : '');
   if (!stampCache[key]) {
-    const cv = stampCache[key] = document.createElement('canvas'), q = cv.getContext('2d'), c = CONTINENTS[k.c], R = RARITY[k.rar].color, W0 = 84, H0 = 100; cv.width = s * W0 / 50; cv.height = s * 2; q.scale(s / 50, s / 50);
-    q.fillStyle = '#ffffff'; q.fillRect(1, 1, W0 - 2, H0 - 2); q.globalCompositeOperation = 'destination-out'; for (let i = 0; i <= 8; i++) for (const e of [0, H0]) circle(q, 2 + i * (W0 - 4) / 8, e, 3.3, '#000'); for (let i = 0; i <= 10; i++) for (const e of [0, W0]) circle(q, e, 2 + i * (H0 - 4) / 10, 3.3, '#000'); q.globalCompositeOperation = 'source-over';
-    q.save(); q.beginPath(); q.rect(8, 8, W0 - 16, H0 - 16); q.clip();
-    if (im) { const z = Math.max((W0 - 16) / im.naturalWidth, (H0 - 32) / im.naturalHeight); q.drawImage(im, W0 / 2 - im.naturalWidth * z / 2, 8 + (H0 - 32) / 2 - im.naturalHeight * z / 2, im.naturalWidth * z, im.naturalHeight * z); }
-    else { const sky = q.createLinearGradient(0, 8, 0, 76); sky.addColorStop(0, `hsl(${180 + Math.round(hash(k.n + 5) * 60)} 80% 70%)`); sky.addColorStop(1, '#fff3d6'); q.fillStyle = sky; q.fillRect(0, 0, W0, H0); circle(q, 65, 22, 7, '#fff6c9'); q.fillStyle = c.land; q.beginPath(); q.ellipse(W0 / 2, 82, 56, 20, 0, 0, 7); q.fill(); motif(q, k.motif, W0 / 2, 72, 52); }
-    q.fillStyle = R; q.fillRect(0, 76, W0, 20); q.restore(); stars(q, W0 / 2, 85, 5.4, k.rar + 1, '#ffffff'); q.strokeStyle = R; q.lineWidth = 2; q.strokeRect(8, 8, W0 - 16, H0 - 16);
+    const cv = stampCache[key] = document.createElement('canvas'), q = cv.getContext('2d'), c = CONTINENTS[k.c], R = RARITY[k.rar].color, W0 = 72, H0 = 100; cv.width = s * W0 / 50; cv.height = s * 2; q.scale(s / 50, s / 50);
+    q.fillStyle = '#ffffff'; q.fillRect(1, 1, W0 - 2, H0 - 2); q.globalCompositeOperation = 'destination-out'; for (let i = 0; i <= 7; i++) for (const e of [0, H0]) circle(q, 2 + i * (W0 - 4) / 7, e, 3, '#000'); for (let i = 0; i <= 10; i++) for (const e of [0, W0]) circle(q, e, 2 + i * (H0 - 4) / 10, 3, '#000'); q.globalCompositeOperation = 'source-over';
+    q.save(); q.beginPath(); q.rect(6, 6, W0 - 12, H0 - 12); q.clip();
+    if (im) fitPic(q, im, 6, 6, W0 - 12, H0 - 26, .35);
+    else { const sky = q.createLinearGradient(0, 8, 0, 80); sky.addColorStop(0, `hsl(${180 + Math.round(hash(k.n + 5) * 60)} 80% 70%)`); sky.addColorStop(1, '#fff3d6'); q.fillStyle = sky; q.fillRect(0, 0, W0, H0); q.fillStyle = c.land; q.beginPath(); q.ellipse(W0 / 2, 84, 50, 18, 0, 0, 7); q.fill(); motif(q, k.motif, W0 / 2, 74, 46); }
+    q.fillStyle = R; q.fillRect(0, 80, W0, 20); q.restore(); stars(q, W0 / 2, 87.5, 4.7, k.rar + 1, '#ffffff'); q.strokeStyle = R; q.lineWidth = 1.6; q.strokeRect(6, 6, W0 - 12, H0 - 12);
   }
-  g.drawImage(stampCache[key], x - r * .84, y - r, r * 1.68, r * 2);
+  g.drawImage(stampCache[key], x - r * .72, y - r, r * 1.44, r * 2);
 }
 
 // ---- Flight trouble: six kinds, six outlines ----------------------------------------------
@@ -158,7 +142,7 @@ function sock(g) { poly(g, [-14, -34, 12, -34, 12, 2, 32, 14, 28, 30, 4, 30, -14
 const GOODS = {
   bomb(g) { for (const q of [-1, 1]) { line(g, [q * -15, 12, q * 20, -44], q > 0 ? '#dfe6ea' : '#b9c6cf', 11); g.beginPath(); g.ellipse(q * -20, 27, 13, 16, q * .4, 0, 7); g.strokeStyle = '#e02437'; g.lineWidth = 9; g.stroke(); } circle(g, 0, -12, 5, INK); line(g, [-44, -30, -14, -30], '#e8c98a', 6); line(g, [15, -30, 44, -30], '#e8c98a', 6); }, // scissors: they cut the rope
   drink(g) { rr(g, -23, -42, 46, 86, 9, '#2474e5'); rr(g, -20, -46, 40, 9, 4, '#dfe6ea'); rr(g, -20, 38, 40, 8, 4, '#dfe6ea'); poly(g, [6, -30, -15, 6, -2, 6, -7, 32, 16, -6, 2, -6], '#ffd23f'); },
-  time(g) { rr(g, -7, -49, 14, 13, 3, INK); circle(g, 0, 5, 40, '#2f9e64'); circle(g, 0, 5, 31, PAPER); g.beginPath(); g.moveTo(0, 5); g.arc(0, 5, 25, -1.57, .5); g.fillStyle = '#a7ecc6'; g.fill(); line(g, [0, -13, 0, 5, 14, 12], INK, 6); },
+  time(g) { g.scale(92, 92); PIC.fuel(g); },
 };
 function tapHand(g) { // a pointing hand in a pilot's sleeve: index finger first, thumb out, three fingers folded beside it
   g.beginPath(); for (const q of [0, 1]) { g.beginPath(); g.arc(-24, -40, 20 + q * 15, 0, 7); g.strokeStyle = `rgba(255,239,92,${.95 - q * .4})`; g.lineWidth = 6; g.stroke(); }

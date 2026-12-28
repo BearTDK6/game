@@ -32,8 +32,8 @@ window.CONFIG = {
   odds_rare: { value: 31, min: 0, max: 100, step: 1 }, // how often such a box comes, as a weight
   odds_epic: { value: 12, min: 0, max: 100, step: 1 }, // how often such a box comes, as a weight
   odds_legendary: { value: 6, min: 0, max: 100, step: 1 }, // how often such a box comes, as a weight
-  odds_mythic: { value: 0.05, min: 0, max: 100, step: 0.01 }, // how often such a box comes, as a weight
-  mythic_boost: { value: 55, min: 1, max: 1000, step: 5 }, // times as often once the player holds one mythic
+  odds_mythic: { value: 0.009, min: 0, max: 100, step: 0.001 }, // how often such a box comes, as a weight
+  mythic_boost: { value: 40, min: 1, max: 1000, step: 5 }, // times as often once the player holds one mythic
   radius_common: { value: 44, min: 8, max: 90, step: 1 }, // px
   radius_rare: { value: 35, min: 8, max: 90, step: 1 }, // px
   radius_epic: { value: 29, min: 8, max: 90, step: 1 }, // px
@@ -86,14 +86,31 @@ window.CONFIG = {
   drink_power: { value: 1.8, min: 1, max: 4, step: 0.1 }, // how much faster loads come up for one level
   time_extra: { value: 10, min: 1, max: 60, step: 1 }, // seconds more for one level
   cost_growth: { value: 0.12, min: 0, max: 1, step: 0.02 }, // share dearer each level
-  // Points and prizes: this game's own. The 50 prizes are split 17 / 17 / 16 over the three games.
-  points_common: { value: 10, min: 0, max: 5000, step: 5 }, // points for a new one
-  points_rare: { value: 25, min: 0, max: 5000, step: 5 }, // points for a new one
-  points_epic: { value: 60, min: 0, max: 5000, step: 5 }, // points for a new one
-  points_legendary: { value: 150, min: 0, max: 5000, step: 5 }, // points for a new one
-  points_mythic: { value: 400, min: 0, max: 5000, step: 5 }, // points for a new one
-  points_continent: { value: 300, min: 0, max: 5000, step: 10 }, // points for a whole continent
-  play_cost: { value: 200, min: 10, max: 5000, step: 10 }, // points for one extra play; points buy nothing else
+  // Coins, upgrades and prizes: this game's own. The 50 prizes are split 17 / 17 / 16 over the three games.
+  points_common: { value: 0, min: 0, max: 5000, step: 5 }, // coins for a new one
+  points_rare: { value: 0, min: 0, max: 5000, step: 5 }, // coins for a new one
+  points_epic: { value: 0, min: 0, max: 5000, step: 5 }, // coins for a new one
+  points_legendary: { value: 0, min: 0, max: 5000, step: 5 }, // coins for a new one
+  points_mythic: { value: 0, min: 0, max: 5000, step: 5 }, // coins for a new one
+  points_continent: { value: 3000, min: 0, max: 5000, step: 10 }, // coins for a whole continent
+  extra_per_day: { value: 30, min: 0, max: 200, step: 1 }, // plays a day that coins and spare cards can buy, together
+  up_levels: { value: 5, min: 1, max: 10, step: 1 }, // levels of each upgrade
+  play_cost: { value: 8000, min: 10, max: 50000, step: 50 }, // coins for one extra play
+  up_cost: { value: 2000, min: 10, max: 50000, step: 50 }, // coins for the first level of an upgrade
+  up_growth: { value: 1.6, min: 1, max: 4, step: 0.05 }, // times dearer each level
+  up_fuel: { value: 1, min: 0, max: 30, step: 1 }, // seconds more a level
+  up_reel: { value: 0.04, min: 0, max: 0.5, step: 0.01 }, // share faster a level
+  up_hook: { value: 1.5, min: 0, max: 20, step: 0.5 }, // px a level around cargo that still catch
+  scrap_coin_common: { value: 20, min: 0, max: 10000, step: 1 }, // coins for one spare
+  scrap_coin_rare: { value: 50, min: 0, max: 10000, step: 1 }, // coins for one spare
+  scrap_coin_epic: { value: 120, min: 0, max: 10000, step: 1 }, // coins for one spare
+  scrap_coin_legendary: { value: 400, min: 0, max: 10000, step: 1 }, // coins for one spare
+  scrap_coin_mythic: { value: 1500, min: 0, max: 10000, step: 1 }, // coins for one spare
+  scrap_need_common: { value: 60, min: 1, max: 500, step: 1 }, // spares for one play
+  scrap_need_rare: { value: 25, min: 1, max: 500, step: 1 }, // spares for one play
+  scrap_need_epic: { value: 8, min: 1, max: 500, step: 1 }, // spares for one play
+  scrap_need_legendary: { value: 2, min: 1, max: 500, step: 1 }, // spares for one play
+  scrap_need_mythic: { value: 1, min: 1, max: 500, step: 1 }, // spares for one play
   prize_small_stock: { value: 10, min: 0, max: 1000, step: 1 }, // how many there are
   prize_small_sets: { value: 2, min: 1, max: 5, step: 1 }, // whole continents given up for it
   prize_medium_stock: { value: 5, min: 0, max: 1000, step: 1 }, // how many there are

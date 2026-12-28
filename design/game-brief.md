@@ -17,6 +17,9 @@ After play: "update lại là 1000 người chơi trong 7 ngày và chơi khoả
 After play: quà dư: Giảm điều kiện
 After play: "đổi game đào bấu vật đi, máy bay ko hợp kéo báu vật sếp t bảo thế"; "vẫn có máy bay nhưng kéo cái gì đó"
 After play: kéo gì: Kiện hàng trên biển
+After play: "3 game trên bổ sung nếu chưa có các gạch đầu dòng sau - rã item lấy lượt chơi hoặc xu - nâng cấp máy bay, móc, ... dùng xu chơi được để làm việc này - máy bay hết xăng - đổi xu lấy lượt chơi"
+After play: tiền: Gộp thành xu; rã: Chỉ tấm trùng; giới hạn đổi lượt: 30
+After play: "a có design ảnh 86 nước và 5 châu rồi nhé"; "rồi update"
 
 **Pitch:** Thủy phi cơ cứu hộ thả móc xuống biển vớt kiện hàng thất lạc, mở ra tem của 86 nước hoặc một sự cố chuyến bay kèm câu hài.
 
@@ -63,7 +66,11 @@ After play: kéo gì: Kiện hàng trên biển
 - [x] Cửa hàng 3 món: kéo cắt dây, nước tăng lực, thêm giờ
 - [x] Bộ sưu tập, kỷ lục, tạm dừng, tắt tiếng, chế độ dev (chạm tên game 3 lần)
 - [x] Đổi quà (bản thử) bằng tem: đủ bộ 2 châu đổi quà nhỏ (10), 3 châu quà vừa (5), 4 châu quà lớn (1); tem đã đưa thì mất, mỗi người 1 quà
-- [x] Điểm chỉ đổi lượt chơi: 200 điểm 1 lượt *(giá: guessed)*, ngoài 20 lượt mỗi ngày
+- [x] Một loại tiền là xu: nâng cấp và đổi lượt, không đổi được quà; 8000 xu 1 lượt *(giá: guessed)*, đổi thêm tối đa 30 lượt mỗi ngày ngoài 20 lượt sẵn có
+- [x] Rã tấm trùng lấy xu hoặc lượt chơi
+- [x] Nâng cấp 5 cấp bằng xu: bình xăng, động cơ tời, móc lớn *(chọn món và giá: guessed)*
+- [x] Mỗi màn một bình xăng, hết xăng mà thiếu xu là hết ván
+- [x] Ảnh thiết kế thật cho 86 tấm và 5 châu, trong prototypes/pictures/
 
 ## Your systems
 - kiện hàng bí ẩn ra tem từng nước · in the slice
