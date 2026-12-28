@@ -6,7 +6,7 @@
 window.CONFIG = {
   seed: 1, // every gameplay random call reads rng(), seeded from this (or ?seed= in the address)
   volume: { value: 0.5, min: 0, max: 1, step: 0.05 },
-  trips_per_day: { value: 10, min: 1, max: 200, step: 1 }, // trips a day; raise it to test for longer
+  trips_per_day: { value: 20, min: 1, max: 200, step: 1 }, // trips a day; raise it to test for longer
   chutes: { value: 3, min: 1, max: 12, step: 1 }, // parachutes per trip; every drop uses one, hit or miss
   plane_speed: { value: 340, min: 100, max: 700, step: 10 }, // px per second at the start of a trip
   speed_per_continent: { value: 30, min: 0, max: 150, step: 5 }, // px per second added per continent traded
@@ -34,8 +34,9 @@ window.CONFIG = {
   odds_common: { value: 44, min: 0, max: 100, step: 1 }, // how often such an island comes, as a weight
   odds_rare: { value: 28, min: 0, max: 100, step: 1 }, // how often such an island comes, as a weight
   odds_epic: { value: 16, min: 0, max: 100, step: 1 }, // how often such an island comes, as a weight
-  odds_legendary: { value: 8, min: 0, max: 100, step: 1 }, // how often such an island comes, as a weight
-  odds_mythic: { value: 4, min: 0, max: 100, step: 1 }, // how often such an island comes, as a weight
+  odds_legendary: { value: 5, min: 0, max: 100, step: 1 }, // how often such an island comes, as a weight
+  odds_mythic: { value: 0.01, min: 0, max: 100, step: 0.01 }, // how often such an island comes, as a weight
+  mythic_boost: { value: 50, min: 1, max: 1000, step: 5 }, // times as often once the player holds one mythic
   radius_common: { value: 92, min: 14, max: 180, step: 1 }, // px, the island
   radius_rare: { value: 60, min: 14, max: 180, step: 1 }, // px, the island
   radius_epic: { value: 42, min: 14, max: 180, step: 1 }, // px, the island
@@ -68,9 +69,9 @@ window.CONFIG = {
   points_continent: { value: 300, min: 0, max: 5000, step: 10 }, // points for a whole continent
   play_cost: { value: 200, min: 10, max: 5000, step: 10 }, // points for one extra play; points buy nothing else
   prize_small_stock: { value: 10, min: 0, max: 1000, step: 1 }, // how many there are
-  prize_small_sets: { value: 3, min: 1, max: 5, step: 1 }, // whole continents given up for it
+  prize_small_sets: { value: 2, min: 1, max: 5, step: 1 }, // whole continents given up for it
   prize_medium_stock: { value: 5, min: 0, max: 1000, step: 1 }, // how many there are
-  prize_medium_sets: { value: 4, min: 1, max: 5, step: 1 }, // whole continents given up for it
+  prize_medium_sets: { value: 3, min: 1, max: 5, step: 1 }, // whole continents given up for it
   prize_large_stock: { value: 2, min: 0, max: 1000, step: 1 }, // how many there are
-  prize_large_sets: { value: 5, min: 1, max: 5, step: 1 }, // whole continents given up for it
+  prize_large_sets: { value: 4, min: 1, max: 5, step: 1 }, // whole continents given up for it
 };

@@ -5,3 +5,6 @@ iteration 4	độ hiếm theo độ khó của đảo, cửa hàng đổi quà t
 iteration 5	ví, lượt chơi và quà riêng cho game này (ba game độc lập)	errors: none	checked by script, same prize screen
 iteration 6	tự tạm dừng khi về menu chung	errors: none	prototypes/menu/evidence/desktop.png
 iteration 7	đổi quà bằng đủ bộ châu lục, điểm chỉ đổi lượt chơi	errors: none	prototypes/buu-thiep-vong-quanh-the-gioi/evidence/iteration-7-shop.png
+iteration 8	cân lại độ khó để công sức đủ bộ châu lục gần nhau giữa ba game	errors: none	measured by script
+iteration 9	1000 người, 7 ngày, khoảng 300 lượt mỗi người: 20 lượt mỗi ngày, tem Thần thoại hiếm hơn	errors: none	measured by script
+iteration 10	quà cần 2, 3, 4 châu; có tem Thần thoại đầu tiên thì các tem sau dễ gặp hơn	errors: none	measured by script

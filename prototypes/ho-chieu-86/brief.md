@@ -11,6 +11,8 @@ After play: đổi quà: Đổi điểm lấy quà; 50 quà: Chung cho cả hai;
 After play: "3 game độc lập"; 50 quà: chia 17 / 17 / 16 cho ba game
 After play: "sửa lại đổi quà phải đổi từ tem, điểm chỉ đổi lượt được thôi thôi cả 3 game nhé"
 After play: đổi quà: Đủ bộ châu lục; sau khi đổi: Mất tem đã đổi
+After play: "update lại là 1000 người chơi trong 7 ngày và chơi khoảng 300 lượt cho mỗi user"
+After play: quà dư: Giảm điều kiện
 
 **Pitch:** Lái máy bay lao qua 3 làn, né vật cản và chạy trốn cơn bão, đóng dấu hộ chiếu từng nước cho đến khi đủ 86.
 
@@ -54,9 +56,9 @@ Khoảng 15 giây đầu an toàn, vật cản khó thật từ khoảng giây 4
 - [x] 86 nước với cổng biên giới và con dấu, 5 châu có cảnh và vật cản riêng
 - [x] Xu trên đường khó để cộng điểm *(guessed)*
 - [x] Sổ hộ chiếu lưu dấu và kỷ lục trên máy người chơi
-- [x] Dấu hiếm theo độ khó: Thường qua cổng là có; Hiếm ở một làn; Sử thi trên hoặc dưới vật cản; Huyền thoại sau 4 hàng khó, Thần thoại sau 8 hàng khó, không được quệt
-- [x] Đổi quà (bản thử) bằng con dấu: đủ bộ 3 châu đổi quà nhỏ (10), 4 châu quà vừa (5), 5 châu quà lớn (2); con dấu đã đưa thì mất, mỗi người 1 quà
-- [x] Điểm chỉ đổi lượt chơi: 200 điểm 1 lượt *(giá: guessed)*, ngoài 10 lượt mỗi ngày
+- [x] Dấu hiếm theo độ khó: Thường qua cổng là có; Hiếm ở một làn; Sử thi trên hoặc dưới vật cản; Huyền thoại sau 4 hàng khó, Thần thoại sau 8 hàng khó, không được quệt; mỗi chuyến chỉ thỉnh thoảng gặp một nước Huyền thoại hoặc Thần thoại còn thiếu, và chỉ có một lần thử
+- [x] Đổi quà (bản thử) bằng con dấu: đủ bộ 2 châu đổi quà nhỏ (10), 3 châu quà vừa (5), 4 châu quà lớn (2); con dấu đã đưa thì mất, mỗi người 1 quà
+- [x] Điểm chỉ đổi lượt chơi: 200 điểm 1 lượt *(giá: guessed)*, ngoài 20 lượt mỗi ngày
 - [x] Chế độ dev: bấm nhanh 3 lần vào tên game, không giới hạn lượt
 - [x] Tạm dừng, tắt tiếng, chơi lại bằng một chạm
 

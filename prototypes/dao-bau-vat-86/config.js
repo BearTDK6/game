@@ -6,7 +6,7 @@
 window.CONFIG = {
   seed: 1, // every gameplay random call reads rng(), seeded from this (or ?seed= in the address)
   volume: { value: 0.5, min: 0, max: 1, step: 0.05 },
-  trips_per_day: { value: 10, min: 1, max: 200, step: 1 }, // runs a day
+  trips_per_day: { value: 20, min: 1, max: 200, step: 1 }, // runs a day
   level_time: { value: 38, min: 15, max: 120, step: 1 }, // seconds in one level
   goal_start: { value: 200, min: 50, max: 3000, step: 10 }, // money the first level asks for
   goal_step: { value: 75, min: 0, max: 1500, step: 10 }, // money more each level
@@ -31,8 +31,9 @@ window.CONFIG = {
   odds_common: { value: 52, min: 0, max: 100, step: 1 }, // how often such a box comes, as a weight
   odds_rare: { value: 31, min: 0, max: 100, step: 1 }, // how often such a box comes, as a weight
   odds_epic: { value: 12, min: 0, max: 100, step: 1 }, // how often such a box comes, as a weight
-  odds_legendary: { value: 4, min: 0, max: 100, step: 1 }, // how often such a box comes, as a weight
-  odds_mythic: { value: 2, min: 0, max: 100, step: 1 }, // how often such a box comes, as a weight
+  odds_legendary: { value: 6, min: 0, max: 100, step: 1 }, // how often such a box comes, as a weight
+  odds_mythic: { value: 0.05, min: 0, max: 100, step: 0.01 }, // how often such a box comes, as a weight
+  mythic_boost: { value: 55, min: 1, max: 1000, step: 5 }, // times as often once the player holds one mythic
   radius_common: { value: 44, min: 8, max: 90, step: 1 }, // px
   radius_rare: { value: 35, min: 8, max: 90, step: 1 }, // px
   radius_epic: { value: 29, min: 8, max: 90, step: 1 }, // px
@@ -94,9 +95,9 @@ window.CONFIG = {
   points_continent: { value: 300, min: 0, max: 5000, step: 10 }, // points for a whole continent
   play_cost: { value: 200, min: 10, max: 5000, step: 10 }, // points for one extra play; points buy nothing else
   prize_small_stock: { value: 10, min: 0, max: 1000, step: 1 }, // how many there are
-  prize_small_sets: { value: 3, min: 1, max: 5, step: 1 }, // whole continents given up for it
+  prize_small_sets: { value: 2, min: 1, max: 5, step: 1 }, // whole continents given up for it
   prize_medium_stock: { value: 5, min: 0, max: 1000, step: 1 }, // how many there are
-  prize_medium_sets: { value: 4, min: 1, max: 5, step: 1 }, // whole continents given up for it
+  prize_medium_sets: { value: 3, min: 1, max: 5, step: 1 }, // whole continents given up for it
   prize_large_stock: { value: 1, min: 0, max: 1000, step: 1 }, // how many there are
-  prize_large_sets: { value: 5, min: 1, max: 5, step: 1 }, // whole continents given up for it
+  prize_large_sets: { value: 4, min: 1, max: 5, step: 1 }, // whole continents given up for it
 };

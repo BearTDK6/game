@@ -181,7 +181,7 @@ function spawn() {
   const ahead = state.dist + shadowY() + 190; // just past the top of the screen
   while (state.nextY < ahead && state.made < tune.trip_islands) {
     const c = cur(), easy = save.trips <= 1 && state.made < tune.easy_drops, m = members(c);
-    const w = RNAME.map((_, q) => m.some(k => k.rar === q) && !(easy && q) && !(learning() && q > 1) && !(q === 4 && state.made < tune.mythic_from) ? by('odds', q) : 0);
+    const w = RNAME.map((_, q) => m.some(k => k.rar === q) && !(easy && q) && !(learning() && q > 1) && !(q === 4 && state.made < tune.mythic_from) ? by('odds', q) * (q === 4 ? mythicBoost() : 1) : 0);
     let u = rng() * w.reduce((a, b) => a + b, 0), rar = 0; while (rar < 4 && (u -= w[rar]) >= 0) rar++; while (!w[rar]) rar--;
     const r = easy ? tune.radius_common * tune.easy_scale : Math.max(14, by('radius', rar) * lerp(.94, 1.06, rng()) - tune.radius_shrink * c);
     const y = state.nextY + r, x = clamp(route(y) + (rng() - .5) * r * .4, r, W - r);

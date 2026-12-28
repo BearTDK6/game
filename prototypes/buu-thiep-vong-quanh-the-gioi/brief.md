@@ -21,6 +21,8 @@ After play: đổi quà: Đổi điểm lấy quà; 50 quà: Chung cho cả hai;
 After play: "3 game độc lập"; 50 quà: chia 17 / 17 / 16 cho ba game
 After play: "sửa lại đổi quà phải đổi từ tem, điểm chỉ đổi lượt được thôi thôi cả 3 game nhé"
 After play: đổi quà: Đủ bộ châu lục; sau khi đổi: Mất tem đã đổi
+After play: "update lại là 1000 người chơi trong 7 ngày và chơi khoảng 300 lượt cho mỗi user"
+After play: quà dư: Giảm điều kiện
 
 **Pitch:** Máy bay tự bay quanh thế giới, bạn canh gió thả dù trúng đảo để mở phong bì bưu thiếp có 5 độ hiếm, gom đủ bưu thiếp của một châu thì đổi lấy cả châu lục đó.
 
@@ -63,8 +65,8 @@ Thả trúng hay trượt đều mất một dù, 3 dù hoặc 16 đảo là h�
 - [x] Độ hiếm theo độ khó: đảo càng hiếm càng nhỏ, gió càng mạnh, trôi càng nhanh; màu và số sao báo trước
 - [x] Mỗi chuyến 16 đảo, 3 dù: tự chọn đảo nào để thả
 - [x] Mảnh từ tấm trùng, đổi được tấm thiếu từ Thường đến Sử thi; Huyền thoại và Thần thoại phải tự thả trúng
-- [x] Đổi quà (bản thử) bằng bưu thiếp: đủ bộ 3 châu đổi quà nhỏ (10), 4 châu quà vừa (5), 5 châu quà lớn (2); bưu thiếp đã đưa thì mất, mỗi người 1 quà
-- [x] Điểm chỉ đổi lượt chơi: 200 điểm 1 lượt *(giá: guessed)*, ngoài 10 lượt mỗi ngày
+- [x] Đổi quà (bản thử) bằng bưu thiếp: đủ bộ 2 châu đổi quà nhỏ (10), 3 châu quà vừa (5), 4 châu quà lớn (2); bưu thiếp đã đưa thì mất, mỗi người 1 quà
+- [x] Điểm chỉ đổi lượt chơi: 200 điểm 1 lượt *(giá: guessed)*, ngoài 20 lượt mỗi ngày
 - [x] Gió, đảo trôi, máy bay nhanh dần
 - [x] Mở từng châu: Đại Dương, Mỹ, Phi, Âu, Á; album hiện số tấm còn thiếu
 - [x] Đổi đủ bộ lấy châu lục, có màn ăn mừng và màn thắng khi đủ 5 châu

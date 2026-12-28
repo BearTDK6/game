@@ -30,9 +30,13 @@ window.CONFIG = {
   first_gate: { value: 165, min: 60, max: 400, step: 10 }, // metres to the first border
   leg_countries: { value: 7, min: 2, max: 24, step: 1 }, // countries before the next continent
   coin_points: { value: 10, min: 0, max: 100, step: 1 }, // points a coin; a metre is 1
-  trips_per_day: { value: 10, min: 1, max: 200, step: 1 }, // plays a day
+  trips_per_day: { value: 20, min: 1, max: 200, step: 1 }, // plays a day
   legendary_from: { value: 6, min: 0, max: 60, step: 1 }, // countries into a flight before a legendary can come
   mythic_from: { value: 15, min: 0, max: 80, step: 1 }, // countries into a flight before a mythic can come
+  legendary_chance: { value: 0.25, min: 0, max: 1, step: 0.05 }, // chance a flight holds one missing legendary
+  mythic_chance: { value: 0.0015, min: 0, max: 1, step: 0.0005 }, // chance a flight holds one missing mythic
+  mythic_boost: { value: 30, min: 1, max: 1000, step: 5 }, // times as often once the player holds one mythic
+  fresh_share: { value: 0.3, min: 0, max: 1, step: 0.05 }, // chance a border is picked among the missing countries only
   hard_apart: { value: 5, min: 1, max: 20, step: 1 }, // countries between two of those
   chain_legendary: { value: 4, min: 1, max: 12, step: 1 }, // rows flown clean before a legendary stamp
   chain_mythic: { value: 8, min: 1, max: 16, step: 1 }, // rows flown clean before a mythic stamp
@@ -47,9 +51,9 @@ window.CONFIG = {
   points_continent: { value: 300, min: 0, max: 5000, step: 10 }, // points for a whole continent
   play_cost: { value: 200, min: 10, max: 5000, step: 10 }, // points for one extra play; points buy nothing else
   prize_small_stock: { value: 10, min: 0, max: 1000, step: 1 }, // how many there are
-  prize_small_sets: { value: 3, min: 1, max: 5, step: 1 }, // whole continents given up for it
+  prize_small_sets: { value: 2, min: 1, max: 5, step: 1 }, // whole continents given up for it
   prize_medium_stock: { value: 5, min: 0, max: 1000, step: 1 }, // how many there are
-  prize_medium_sets: { value: 4, min: 1, max: 5, step: 1 }, // whole continents given up for it
+  prize_medium_sets: { value: 3, min: 1, max: 5, step: 1 }, // whole continents given up for it
   prize_large_stock: { value: 2, min: 0, max: 1000, step: 1 }, // how many there are
-  prize_large_sets: { value: 5, min: 1, max: 5, step: 1 }, // whole continents given up for it
+  prize_large_sets: { value: 4, min: 1, max: 5, step: 1 }, // whole continents given up for it
 };

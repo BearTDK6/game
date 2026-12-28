@@ -2,3 +2,6 @@ iteration 1	tự tạm dừng khi về menu chung	errors: none	prototypes/menu/e
 iteration 2	mọi thứ là hộp quà bí ẩn, mở ra tem hoặc sự cố kèm câu hài	errors: none	prototypes/dao-bau-vat-86/evidence/iteration-2-level.png prototypes/dao-bau-vat-86/evidence/iteration-2-stamp.png prototypes/dao-bau-vat-86/evidence/iteration-2-trouble.png
 iteration 3	hộp quà mở ra ở yên cho tới khi chạm, bỏ qua cú chạm quá sớm	errors: none	prototypes/dao-bau-vat-86/evidence/iteration-3-read.png
 iteration 4	đổi quà bằng đủ bộ châu lục, điểm chỉ đổi lượt chơi	errors: none	prototypes/dao-bau-vat-86/evidence/iteration-4-shop.png
+iteration 5	cân lại độ khó để công sức đủ bộ châu lục gần nhau giữa ba game	errors: none	measured by script
+iteration 6	1000 người, 7 ngày, khoảng 300 lượt mỗi người: 20 lượt mỗi ngày, tem Thần thoại hiếm hơn	errors: none	measured by script
+iteration 7	quà cần 2, 3, 4 châu; có tem Thần thoại đầu tiên thì các tem sau dễ gặp hơn	errors: none	measured by script

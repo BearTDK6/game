@@ -198,7 +198,7 @@ function reset() {
   let c = save.runs % 5; for (let i = 0; i < 5 && members(c).every(has); i++) c = (c + 1) % 5; // a new start each time, where a stamp is still missing
   state = { t: 0, score: 0, gained: '', dist: 0, prev: 0, lane: 0, px: 0, px0: 0, y: 0, y0: 0, jt: -1, fast: false, vt: -1, early: 0, roll: 0,
     storm: 2.4, chase: 1, slow: 1, safe: 0, shake: 0, coins: 0, coinT: 0, coinN: 0, passed: 0, fresh: [], stamp: null, fx: [], beat: 0, beats: 0, ready: 0, fall: 0,
-    things: [], hits: [], coinsOut: [], gates: [], tokens: [], made: 0, lastHard: -99, call: null, purse: balance(), leg: { c, n: 0, used: new Set() }, nextGate: tune.first_gate, nextRow: 40, rowT: 40 / tune.speed_start, rows: [], lastChunk: null, chunks: 0, nextSide: 6, c, shown: c };
+    things: [], hits: [], coinsOut: [], gates: [], tokens: [], made: 0, lastHard: -99, call: null, purse: balance(), leg: { c, n: 0, used: new Set(), rare: { 3: rng() < tune.legendary_chance, 4: rng() < tune.mythic_chance * mythicBoost() } }, nextGate: tune.first_gate, nextRow: 40, rowT: 40 / tune.speed_start, rows: [], lastChunk: null, chunks: 0, nextSide: 6, c, shown: c };
   setTheme(c); fill();
 }
 function start() { if (!playsLeft()) { openShop(scene); return; } usePlay(); save.runs++; store(); reset(); to('play'); }
@@ -206,14 +206,14 @@ const placeAt = d => { let c = state.gates.length ? state.gates[0].before : stat
 function put(n, d, x, o = {}) { const t = { m: take(n), d, x, y: 0, ...o }; if (t.s) t.m.scale.setScalar(t.s); if (t.ry) t.m.rotation.y = t.ry; state.things.push(t); return t; }
 function nextCountry() {
   const s = state, l = s.leg, n = s.made++;
-  const may = k => !l.used.has(k.id) && (k.rar < 3 || (n - s.lastHard >= tune.hard_apart && n >= (k.rar === 3 ? tune.legendary_from : tune.mythic_from)));
+  const may = k => !l.used.has(k.id) && (k.rar < 3 || has(k) || (l.rare[k.rar] && n - s.lastHard >= tune.hard_apart && n >= (k.rar === 3 ? tune.legendary_from : tune.mythic_from)));
   let p = members(l.c).filter(may);
   for (let turn = 0; (l.n >= tune.leg_countries || !p.length) && turn < 2; turn++) {
     for (let i = 1; i <= 5; i++) { const c = (l.c + i) % 5, q = members(c).filter(may); if (q.length) { l.c = c; l.n = 0; p = q; break; } }
     if (!p.length) l.used.clear(); // all the way round: again
   }
-  const fresh = p.filter(k => !has(k)); if (fresh.length) p = fresh; // missing stamps come first
-  const k = p[Math.floor(rng() * p.length)]; l.used.add(k.id); l.n++; if (k.rar > 2) s.lastHard = n; return k;
+  const fresh = p.filter(k => !has(k)), hard = fresh.filter(k => k.rar > 2); if (hard.length) p = hard; else if (fresh.length && rng() < tune.fresh_share) p = fresh; // missing stamps come first only some of the time
+  const k = p[Math.floor(rng() * p.length)]; l.used.add(k.id); l.n++; if (k.rar > 2 && !has(k)) { s.lastHard = n; l.rare[k.rar] = false; } return k; // one try a flight at each of the two rarest
 }
 // A rare country's stamp waits past its border. Rare: in one lane. Epic: over or under an obstacle.
 // Legendary and mythic: the same, but only after a chain of one-way rows flown without a scrape.

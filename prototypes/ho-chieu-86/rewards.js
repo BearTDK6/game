@@ -35,6 +35,8 @@ const dailyLeft = w => Math.max(0, tune.trips_per_day - (w.day === today() ? w.t
 const playsLeft = () => { if (DEV) return Infinity; const w = wallet(); return dailyLeft(w) + w.extra; };
 function usePlay() { if (DEV) return; const w = wallet(); if (w.day !== today()) { w.day = today(); w.today = 0; } if (dailyLeft(w)) w.today++; else w.extra = Math.max(0, w.extra - 1); keepWallet(w); } // today's own first, bought ones after
 function buyPlay() { const w = wallet(); if (balance(w) < tune.play_cost) return false; w.spent += tune.play_cost; w.extra++; keepWallet(w); events.push('play:bought'); return true; }
+// The first mythic is the hard one: once a player holds any, the next ones come this much more often.
+const mythicBoost = () => COUNTRIES.some(k => k.rar === 4 && has(k)) ? tune.mythic_boost : 1;
 const fullSets = () => CONTINENTS.map((c, i) => i).filter(i => members(i).every(has));
 const given = n => fullSets().sort((a, b) => members(a).length - members(b).length).slice(0, n).sort((a, b) => a - b); // the smallest full continents go first
 function giveUp(sets) { // these cards are gone; the continents can be collected again

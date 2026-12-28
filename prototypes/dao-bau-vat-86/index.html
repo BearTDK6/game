@@ -176,7 +176,7 @@ function spot(r, lo, hi, me) { // a free place in a band of the ground, or null
 function add(o, lo, hi, p) { p = p || spot(o.r, lo, hi); if (!p) return null; Object.assign(o, p, { lo, hi, n: Math.floor(rng() * 900), dir: rng() < .5 ? -1 : 1, move: null }); state.items.push(o); return o; }
 const mystery = (tier, inside) => ({ tier, inside, r: by('radius', tier), w: inside.kind === 'delay' || inside.kind === 'lost' || inside.kind === 'heavy' ? tune[inside.kind + '_weight'] : by('weight', tier), run: by('run', tier), hide: tier === 4 });
 const trouble = kind => ({ kind });
-function pickTier(n) { const w = RNAME.map((_, r) => n >= by('from_level', r) ? by('odds', r) : 0); let u = rng() * w.reduce((a, b) => a + b, 0), r = 0; while (r < 4 && (u -= w[r]) >= 0) r++; while (r > 0 && !w[r]) r--; return r; }
+function pickTier(n) { const w = RNAME.map((_, r) => n >= by('from_level', r) ? by('odds', r) * (r === 4 ? mythicBoost() : 1) : 0); let u = rng() * w.reduce((a, b) => a + b, 0), r = 0; while (r < 4 && (u -= w[r]) >= 0) r++; while (r > 0 && !w[r]) r--; return r; }
 function pickStamp(tier, used) { // a box never holds more than it is hard to get; an epic or better is never wasted on one already owned
   const r = tier && rng() >= tune.true_rarity ? tier - 1 : tier; let p = COUNTRIES.filter(k => k.rar === r && !used.has(k)); if (!p.length) p = COUNTRIES.filter(k => k.rar === r);
   const miss = p.filter(k => !has(k)); if (miss.length && (r >= 2 || save.runs <= 1 || rng() < .5)) p = miss; const near = p.filter(k => k.c === state.c); if (near.length && rng() < tune.home_share) p = near;
