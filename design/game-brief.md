@@ -11,6 +11,8 @@
 "3 game độc lập"
 After play: "game đào báu vật tất cả là hộp quà bí ẩn và random ra tem + mấy cái câu hài hước"
 After play: "màn quà chưa kịp đọc đã ẩn đi rồi"
+After play: "sửa lại đổi quà phải đổi từ tem, điểm chỉ đổi lượt được thôi thôi cả 3 game nhé"
+After play: đổi quà: Đủ bộ châu lục; sau khi đổi: Mất tem đã đổi
 
 **Pitch:** Máy bay thả móc xuống lòng đất gắp hộp quà bí ẩn, mở ra tem của 86 nước hoặc một sự cố chuyến bay kèm câu hài.
 
@@ -56,7 +58,8 @@ After play: "màn quà chưa kịp đọc đã ẩn đi rồi"
 - [x] Màn chơi có đồng hồ, tiền phải đạt, 5 cảnh châu lục
 - [x] Cửa hàng 3 món: thuốc nổ, nước tăng lực, thêm giờ
 - [x] Bộ sưu tập, kỷ lục, tạm dừng, tắt tiếng, chế độ dev (chạm tên game 3 lần)
-- [x] Đổi quà (bản thử) riêng của game này: điểm 10/25/60/150/400, đủ một châu +300; 10 quà nhỏ 4.500, 5 quà vừa 5.000, 1 quà lớn 5.500 *(giá: guessed)*; 10 lượt mỗi ngày
+- [x] Đổi quà (bản thử) bằng tem: đủ bộ 3 châu đổi quà nhỏ (10), 4 châu quà vừa (5), 5 châu quà lớn (1); tem đã đưa thì mất, mỗi người 1 quà
+- [x] Điểm chỉ đổi lượt chơi: 200 điểm 1 lượt *(giá: guessed)*, ngoài 10 lượt mỗi ngày
 
 ## Your systems
 - hộp quà bí ẩn ra tem từng nước · in the slice

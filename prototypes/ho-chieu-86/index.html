@@ -201,7 +201,7 @@ function reset() {
     things: [], hits: [], coinsOut: [], gates: [], tokens: [], made: 0, lastHard: -99, call: null, purse: balance(), leg: { c, n: 0, used: new Set() }, nextGate: tune.first_gate, nextRow: 40, rowT: 40 / tune.speed_start, rows: [], lastChunk: null, chunks: 0, nextSide: 6, c, shown: c };
   setTheme(c); fill();
 }
-function start() { if (!playsLeft()) return; usePlay(); save.runs++; store(); reset(); to('play'); }
+function start() { if (!playsLeft()) { openShop(scene); return; } usePlay(); save.runs++; store(); reset(); to('play'); }
 const placeAt = d => { let c = state.gates.length ? state.gates[0].before : state.leg.c; for (const g of state.gates) if (g.d <= d) c = g.k.c; return c; };
 function put(n, d, x, o = {}) { const t = { m: take(n), d, x, y: 0, ...o }; if (t.s) t.m.scale.setScalar(t.s); if (t.ry) t.m.rotation.y = t.ry; state.things.push(t); return t; }
 function nextCountry() {
@@ -379,8 +379,8 @@ const B = {
 function button(b, s, size = 40, bg = '#ff4d5e', edge = '#b3202e', fg = '#ffffff') { rr(ctx, b.x, b.y + 9, b.w, b.h, 30, edge); rr(ctx, b.x, b.y, b.w, b.h, 30, bg); if (s) text(s, b.x + b.w / 2, b.y + b.h / 2 + 2, size, fg); }
 const soft = (b, s, size = 27) => button(b, s, size, '#ffffff', '#b9c9dc', INK);
 const giftBtn = () => button(B.gift(), 'Đổi quà', 27, '#ffd23f', '#c9920c', INK), wantsGift = () => pressed('KeyG') || inBox(B.gift());
-const mainBtn = (s, size) => playsLeft() ? button(B.main(), s, size) : button(B.main(), 'Hết lượt hôm nay', 40, '#9db3ba', '#758b93');
-const playsText = () => DEV ? 'DEV: không giới hạn' : `Còn ${playsLeft()} lượt hôm nay`;
+const mainBtn = (s, size) => playsLeft() ? button(B.main(), s, size) : button(B.main(), 'ĐỔI ĐIỂM LẤY LƯỢT', 40, '#1f7a4a', '#125232');
+const playsText = () => DEV ? 'DEV: không giới hạn' : playsLeft() ? `Còn ${playsLeft()} lượt hôm nay` : 'Hết lượt: đổi điểm hoặc mai quay lại';
 function arrow(x, y, dir, size, c) { ctx.save(); ctx.translate(x, y); ctx.rotate(dir); poly(ctx, [0, -size, size * .9, 0, size * .38, 0, size * .38, size, -size * .38, size, -size * .38, 0, -size * .9, 0], c); ctx.restore(); }
 function drawHud() {
   const s = state, p = B.pause(); soft(p, ''); rr(ctx, p.x + 24, p.y + 21, 10, 34, 4, INK); rr(ctx, p.x + 42, p.y + 21, 10, 34, 4, INK);
@@ -476,8 +476,8 @@ const scenes = {
       ctx.save(); ctx.translate(W / 2, H * .4); ctx.scale(u, u); ctx.translate(-W / 2, -H * .4);
       rr(ctx, 44, 130, W - 88, H - 470, 44, PAPER); text('Bão bắt kịp rồi!', W / 2, 200, 58, INK);
       text(`${s.passed} nước`, W / 2, 310, 108, '#d92f42'); if (s.passed && s.passed === save.best) label('Kỷ lục mới!', W / 2, 400, 34, INK, '#ffef5c'); else text(`Kỷ lục: ${save.best} nước`, W / 2, 400, 34, INK);
-      text(`${s.score} điểm · ${s.coins} xu`, W / 2, 462, 30, '#4b6478');
-      label(`Ví quà: ${num(balance())} điểm${balance() > s.purse ? ` (+${num(balance() - s.purse)})` : ''}`, W / 2, 516, 28, INK, '#ffef5c'); const f = [...s.fresh].sort((a, b) => b.rar - a.rar).slice(0, 4); f.forEach((k, i) => stamp(ctx, k, W / 2 + (i - (f.length - 1) / 2) * 142, 604, 54));
+      text(`Thành tích ${num(s.score)} · ${s.coins} xu`, W / 2, 462, 30, '#4b6478');
+      label(`Điểm: ${num(balance())}${balance() > s.purse ? ` (+${num(balance() - s.purse)})` : ''}`, W / 2, 516, 28, INK, '#ffef5c'); const f = [...s.fresh].sort((a, b) => b.rar - a.rar).slice(0, 4); f.forEach((k, i) => stamp(ctx, k, W / 2 + (i - (f.length - 1) / 2) * 142, 604, 54));
       const y = H - 470; text(s.fresh.length ? `+${s.fresh.length} dấu mới` : 'Chưa có dấu mới', W / 2, y - 22, 32, INK); rr(ctx, 110, y + 6, W - 220, 42, 21, '#d5dfe6'); if (save.stamps.length) rr(ctx, 110, y + 6, Math.max(42, (W - 220) * save.stamps.length / 86), 42, 21, '#ffb91f'); text(`Hộ chiếu ${save.stamps.length}/86`, W / 2, y + 28, 26, INK);
       text(playsText(), W / 2, y + 84, 24, '#4b6478'); ctx.restore(); mainBtn('BAY LẠI', 56); soft(B.second(), 'Hộ chiếu'); giftBtn(); soft(B.third(), 'Màn đầu');
     },

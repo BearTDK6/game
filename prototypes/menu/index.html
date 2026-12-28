@@ -104,7 +104,7 @@ for (const g of GAMES) {
 function progress() { // what each game saved, read again every time home shows
   let sum = 0, rings = '';
   GAMES.forEach((g, i) => {
-    const d = read(g.key)[g.field], n = Math.min(TOTAL, Array.isArray(d) ? new Set(d).size : 0), w = read('bay-86-vi-thu-' + g.id), pts = (w.earned | 0) + (w.test | 0) - (Array.isArray(w.claims) ? w.claims.reduce((a, c) => a + (c.cost | 0), 0) : 0);
+    const d = read(g.key)[g.field], n = Math.min(TOTAL, Array.isArray(d) ? new Set(d).size : 0), w = read('bay-86-vi-thu-' + g.id), pts = Math.max(0, (w.earned | 0) + (w.test | 0) - (w.spent | 0));
     sum += n; g.row.innerHTML = `<b>${g.name}</b><i>${n}/${TOTAL} ${g.unit} · ${num(pts)} điểm</i><span class="track"><u style="width:${n / TOTAL * 100}%;background:${g.color}"></u></span>`;
     const r = 46 - i * 8, c = 2 * Math.PI * r; rings += `<circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--track)" stroke-width="6"/>` + (n ? `<circle cx="50" cy="50" r="${r}" fill="none" stroke="${g.color}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${n / TOTAL * c} ${c}"/>` : '');
   });

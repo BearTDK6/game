@@ -165,7 +165,7 @@ function toTrade() { trade = { c: cur(), t: 0, phase: 0 }; to('trade'); }
 function start() {
   if (ready()) { reset(); toTrade(); return; }
   if (save.traded.length === CONTINENTS.length) { to('results'); return; }
-  if (!tripsLeft()) return;
+  if (!tripsLeft()) { openShop(scene); return; } // points buy another trip
   usePlay();
   save.trips++; store(); reset(); state.live = true; to('play');
 }
@@ -345,7 +345,7 @@ function drawHud() {
 // The checks look for play by name.
 function worldMap(y, s) { CONTINENTS.forEach((c, i) => continent(ctx, i, W / 2, y, s, traded(i), true)); }
 const isMute = b => pressed('KeyM') || inBox(b);
-const mainBtn = (s, size) => tripsLeft() || ready() ? button(B.main(), s, size) : button(B.main(), 'Hết chuyến hôm nay', 40, '#9db3ba', '#758b93');
+const mainBtn = (s, size) => tripsLeft() || ready() ? button(B.main(), s, size) : button(B.main(), 'ĐỔI ĐIỂM LẤY LƯỢT', 40, '#1f7a4a', '#125232');
 const scenes = {
   gifts: giftScene,
   figures: {
@@ -378,7 +378,7 @@ const scenes = {
       const a = state.t * .7, x = W / 2 + Math.cos(a) * 250, y = H * .43 + Math.sin(a) * 130, til = a + Math.PI;
       shadow(ctx, x + 26, y + 50, til, .6, false); plane(ctx, x, y, til, state.t, .85);
       label(save.cards.length ? `${save.cards.length}/86 bưu thiếp · ${save.traded.length}/5 châu · ${save.dust} mảnh` : 'Gom đủ bưu thiếp, đổi lấy châu lục!', W / 2, H * .43 + 245, 30);
-      text(CONTROLS, W / 2, H - 382, 28, INK); text(DEV ? 'DEV: bay không giới hạn' : tripsLeft() ? `Còn ${tripsLeft()} chuyến hôm nay` : 'Mai quay lại bay tiếp nhé!', W / 2, H - 336, 28, INK);
+      text(CONTROLS, W / 2, H - 382, 28, INK); text(DEV ? 'DEV: bay không giới hạn' : tripsLeft() ? `Còn ${tripsLeft()} chuyến hôm nay` : 'Hết chuyến hôm nay: đổi điểm hoặc mai quay lại', W / 2, H - 336, 28, INK);
       mainBtn(ready() ? 'ĐỔI CHÂU LỤC' : save.trips ? 'BAY TIẾP' : 'BAY THÔI', 54); soft(B.second(), 'Album'); giftBtn(); soft(B.third(), muted ? 'Bật tiếng' : 'Tắt tiếng');
     },
   },
@@ -493,7 +493,7 @@ const scenes = {
     draw() {
       const g = state.got, ci = cur(), c = CONTINENTS[ci], m = members(ci).length, left = missing(ci).length, dust = g.reduce((a, o) => a + o.dust, 0);
       drawFlight(false); ctx.fillStyle = 'rgba(12,50,80,.55)'; ctx.fillRect(0, 0, W, H); rr(ctx, 40, 110, W - 80, H - 440, 40, PAPER);
-      text(state.chutes > 0 ? 'Hết xăng rồi!' : 'Hết dù rồi!', W / 2, 180, 60, INK); label(`Ví quà: ${num(balance())} điểm${balance() > state.purse ? ` (+${num(balance() - state.purse)})` : ''}`, W / 2, 536, 30, INK, '#ffef5c'); text(g.length ? state.gained + (dust ? ` · +${dust} mảnh` : '') : 'Chuyến sau sẽ trúng!', W / 2, 250, 36, '#b3202e');
+      text(state.chutes > 0 ? 'Hết xăng rồi!' : 'Hết dù rồi!', W / 2, 180, 60, INK); label(`Điểm: ${num(balance())}${balance() > state.purse ? ` (+${num(balance() - state.purse)})` : ''}`, W / 2, 536, 30, INK, '#ffef5c'); text(g.length ? state.gained + (dust ? ` · +${dust} mảnh` : '') : 'Chuyến sau sẽ trúng!', W / 2, 250, 36, '#b3202e');
       g.forEach((o, i) => { const x = W / 2 + (i - (g.length - 1) / 2) * 200; drawCardAt(o.k, x, 370, 184, false); text(o.dup ? `Trùng +${o.dust}` : 'Mới!', x, 460, 26, o.dup ? '#5b7480' : '#b3202e'); });
       if (!g.length) chute(ctx, W / 2, 410, 2);
       const y = H - 520; continent(ctx, ci, 150, y + 20, ci === 1 || ci === 4 ? 1.7 : 2.6, false);
@@ -505,14 +505,15 @@ const scenes = {
   results: {
     update(dt) {
       sceneT += dt; state.t += dt; if (sceneT < .8) return;
-      if (inBox({ x: 230, y: H - 146, w: 260, h: 84 }) || pressed('KeyA')) { album = { page: 0, back: 'results' }; to('album'); return; }
-      if (inBox(B.main()) || go()) { if (++wipe >= 2) { save = blank(); store(); reset(); to('title'); } } // asks twice before clearing
+      if (wantsGift()) { openShop('results'); return; } if (inBox(B.third())) { reset(); to('title'); return; }
+      if (inBox(B.second()) || pressed('KeyA')) { album = { page: 0, back: 'results' }; to('album'); return; }
+      if (inBox(B.main()) || go()) { if (++wipe >= 2) { save = blank(); rebase(); store(); reset(); to('title'); } } // asks twice before clearing
     },
     draw() {
       drawSea(CONTINENTS[0].sea, 0, state.t); const p = sceneT / 3 % 1; worldMap(H * .42, 3.4); burst(W / 2, H * .42, p, 40, 480, '#ff4d5e'); ctx.globalAlpha = 1;
       text('Cả thế giới', W / 2, 150, 90, INK); text('là của bạn!', W / 2, 246, 70, INK);
       label(`86 bưu thiếp · 5 châu lục · ${save.trips} chuyến bay`, W / 2, H * .42 + 250, 30);
-      button(B.main(), wipe ? 'Chạm lần nữa để xoá hết' : 'CHƠI LẠI TỪ ĐẦU', wipe ? 36 : 44); soft({ x: 230, y: H - 146, w: 260, h: 84 }, 'Album');
+      button(B.main(), wipe ? 'Mất hết bưu thiếp, chắc chưa?' : 'CHƠI LẠI TỪ ĐẦU', wipe ? 32 : 44); soft(B.second(), 'Album'); giftBtn(); soft(B.third(), 'Màn đầu');
     },
   },
 };

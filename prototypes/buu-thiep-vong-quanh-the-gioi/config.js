@@ -66,10 +66,11 @@ window.CONFIG = {
   points_legendary: { value: 150, min: 0, max: 5000, step: 5 }, // points for a new one
   points_mythic: { value: 400, min: 0, max: 5000, step: 5 }, // points for a new one
   points_continent: { value: 300, min: 0, max: 5000, step: 10 }, // points for a whole continent
+  play_cost: { value: 200, min: 10, max: 5000, step: 10 }, // points for one extra play; points buy nothing else
   prize_small_stock: { value: 10, min: 0, max: 1000, step: 1 }, // how many there are
-  prize_small_cost: { value: 4500, min: 0, max: 20000, step: 100 }, // points it takes
+  prize_small_sets: { value: 3, min: 1, max: 5, step: 1 }, // whole continents given up for it
   prize_medium_stock: { value: 5, min: 0, max: 1000, step: 1 }, // how many there are
-  prize_medium_cost: { value: 5000, min: 0, max: 20000, step: 100 }, // points it takes
+  prize_medium_sets: { value: 4, min: 1, max: 5, step: 1 }, // whole continents given up for it
   prize_large_stock: { value: 2, min: 0, max: 1000, step: 1 }, // how many there are
-  prize_large_cost: { value: 5500, min: 0, max: 20000, step: 100 }, // points it takes
+  prize_large_sets: { value: 5, min: 1, max: 5, step: 1 }, // whole continents given up for it
 };
