@@ -1,0 +1,49 @@
+time	2026-12-28 10:58:06
+keep	lines	0	pinned	0
+briefword	3D	shown	evidence/play.png
+checklist	L1	unlisted	-	Look: 3D hoạt hình tươi sáng, khối tròn mũm mĩm, máy bay đỏ vàng như game 1. Mỗi châu một màu đất, màu trời và công trình riêng. Mọi hình đều được dựng, không emoji, không khối trơn.	
+checklist	L2	unlisted	-	Signature: cổng biên giới có tên nước, bay qua thì con dấu đóng "cộp" lên màn hình *(guessed)*	
+checklist	L3	unlisted	-	References: Subway Surfers (3 làn, vuốt để né, nhịp nhanh dần); game 1 (màu sắc, máy bay)	
+checklist	L4	unlisted	-	View: 3D · Camera: cố định phía sau, hơi cao hơn máy bay, màn hình dọc	
+checklist	F1	unlisted	-	Máy bay 3 làn: đổi làn, bay vọt, chúi thấp	
+checklist	F2	unlisted	-	Đường bay ghép từ các đoạn làm sẵn, luôn có lối qua	
+checklist	F3	unlisted	-	Bão đuổi theo, quệt lần hai là thua	
+checklist	F4	unlisted	-	86 nước với cổng biên giới và con dấu, 5 châu có cảnh và vật cản riêng	
+checklist	F5	unlisted	-	Xu trên đường khó để cộng điểm *(guessed)*	
+checklist	F6	unlisted	-	Sổ hộ chiếu lưu dấu và kỷ lục trên máy người chơi	
+checklist	F7	unlisted	-	Tạm dừng, tắt tiếng, chơi lại bằng một chạm	
+checklist	M1	unlisted	-	*(guessed)* Máy bay đã bay sẵn trên đường trống, mũi tên chỉ vuốt sang bên để ăn hàng xu.	
+checklist	M2	unlisted	-	Tiếp theo là một vật thấp cần bay vọt và một vật cao cần chúi xuống.	
+checklist	M3	unlisted	-	Bay qua cổng đầu tiên, tên nước hiện ra và con dấu đầu tiên đóng xuống.	
+checklist	M4	unlisted	-	Vài nước sau thì tốc độ tăng, vật cản dày hơn.	
+checklist	C1	unlisted	-	Khoảng 15 giây đầu an toàn, vật cản khó thật từ khoảng giây 40 *(guessed)*.	
+checklist	C2	unlisted	-	Quệt lần đầu thì máy bay chậm lại và bão đuổi sát, quệt thêm lần nữa khi bão còn ở gần là thua.	
+checklist	C3	unlisted	-	Bay sạch khoảng 8 giây *(guessed)* thì bão lùi.	
+checklist	C4	unlisted	-	Tốc độ tăng dần, mỗi châu thêm một loại vật cản.	
+checklist	C5	unlisted	-	Luôn có ít nhất một đường né được.	
+webgl	ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)
+browser	HeadlessChrome/159.0.0.0
+console	play	1249	[.WebGL-0x13c00b33c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+scene	play	0	title
+saved	play	0	localstorage	ho-chieu-86
+scene	play	1	play
+digits	log	800 104px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif	proportional	18.738
+digits	log	800 30px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif	proportional	5.405
+digits	log	800 42px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif	proportional	7.567
+digits	log	800 22px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif	proportional	3.932
+digits	log	800 34px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif	proportional	6.126
+digits	log	800 24px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif	proportional	4.301
+measure	step-time	play	0.026	1.600	340
+lane	play	stop	5.7	1004
+console	play	0	[.WebGL-0x13c00b33c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+console	play	0	[.WebGL-0x13c00b33c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+uncaught	play	0
+text	play	canvas	602,21,678,39	31.4	10.93	inside	0 nước
+text	play	canvas	618,45,663,57	16.5	5.66	inside	Kỷ lục 0
+text	play	canvas	764,23,800,37	25.4	10.93	inside	195
+text	play	canvas	780,45,788,55	18.0	5.42	inside	8
+text	play	canvas	586,77,694,89	18.0	5.20	inside	Bão sát sau lưng!
+text	play	canvas	560,619,718,650	37.4	10.11	inside	Vuốt xuống!
+screen	play	drawn
+shot	play	prototypes/ho-chieu-86/evidence/play.png
+responds	changed	64

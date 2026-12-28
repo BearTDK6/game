@@ -1,0 +1,23 @@
+L1	pass	evidence/level-3.png	2D, máy bay đỏ vàng, trời ở trên, đất nhiều lớp
+L2	pass	evidence/level-3.png	bảng giờ bay hiện HUỶ CHUYẾN; chữ lật từng ô trong flaps()
+L3	pass	evidence/level-3.png	móc đung đưa, kéo chậm theo cân nặng
+L4	pass	evidence/level-3.png	2D, máy quay đứng yên, màn dọc
+F1	pass	evidence/level-6.png	đang kéo vali 86KG, thời gian kéo đổi theo cân nặng
+F2	pass	evidence/album.png	86 món, 5 mức sao
+F3	pass	evidence/figures.png	6 sự cố, mỗi loại đã móc thử một lần và phá đúng kiểu
+F4	pass	index.html:134	4 câu mỗi sự cố, đổi luân phiên
+F5	pass	evidence/level-6.png	đồng hồ, tiền phải đạt, màu theo châu
+F6	pass	evidence/store.png	3 món, mua được
+F7	pass	evidence/album.png	bộ sưu tập, kỷ lục, tạm dừng, tắt tiếng, dev đã bấm thử
+F8	pass	evidence/shop.png	giá và số quà đúng
+S1	pass	evidence/album.png	có
+S2	pass	evidence/level-6.png	có
+S3	pass	evidence/store.png	có
+S4	pass	evidence/shop.png	có
+M1	pass	evidence/first.png	bàn tay chỉ chạm, vàng to nằm nông
+M2	pass	index.html:328	tên nước hiện khi gắp được
+M3	pass	evidence/first.png	đồng hồ Trễ chuyến có từ màn 1, được 1 xu
+C1	pass	evidence/first.png	45 giây
+C2	pass	index.html:179	màn 1 có 2 sự cố, màn 5 có khoảng 6; sự cố chắn trước Sử thi
+C3	pass	evidence/over.png	thua vẫn giữ báu vật
+C4	pass	evidence/mythic.png	bán kính 44 đến 18, chạy và ẩn hiện

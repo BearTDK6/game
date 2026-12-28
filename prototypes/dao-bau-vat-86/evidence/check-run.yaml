@@ -1,0 +1,131 @@
+# The one-shot's small check (check-run/1).
+# Written by one-shot-check.sh --record: the results are /prototype's reading of
+# evidence/self-check.tsv; never edited by hand.
+kind: check-run/1
+engine: web
+browser: "HeadlessChrome/159.0.0.0"
+time: "2026-12-28 13:58:18"
+checks:
+  - id: boots
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: shot
+    result: pass
+    evidence:
+      - "evidence/play.png"
+  - id: outlines
+    result: pass
+    evidence:
+      - "evidence/figures.png"
+  - id: brief-words
+    result: pass
+    evidence:
+      - "evidence/brief-words.tsv"
+  - id: emoji
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: nearest-game
+    result: pass
+    evidence:
+      - "evidence/nearest-game.txt"
+brief_checklist:
+  - id: L1
+    result: pass
+    evidence: "evidence/level-3.png"
+    item: "Look: 2D hoạt hình tươi sáng, cùng máy bay đỏ vàng với hai game trước. Phía trên là trời và mặt đất, phía dưới là lòng đất nhiều lớp, mỗi châu một màu. Mọi hình đều vẽ, không emoji. *(guessed)*"
+  - id: L2
+    result: pass
+    evidence: "evidence/level-3.png"
+    item: "Signature: kéo trúng sự cố thì bảng giờ bay lật chữ \"tạch tạch\" ra thông báo *(guessed)*"
+  - id: L3
+    result: pass
+    evidence: "evidence/level-3.png"
+    item: "References: thể loại đào vàng (móc đung đưa, đồ nặng kéo chậm); game 1 (màu sắc, máy bay)"
+  - id: L4
+    result: pass
+    evidence: "evidence/level-3.png"
+    item: "View: 2D · Camera: đứng yên, màn hình dọc"
+  - id: F1
+    result: pass
+    evidence: "evidence/level-6.png"
+    item: "Móc đung đưa, thả, kéo nhanh chậm theo cân nặng"
+  - id: F2
+    result: pass
+    evidence: "evidence/album.png"
+    item: "86 báu vật, 5 độ hiếm, càng hiếm càng khó gắp"
+  - id: F3
+    result: pass
+    evidence: "evidence/figures.png"
+    item: "6 sự cố chuyến bay, mỗi loại phá một kiểu *(cách phá: guessed)*: Trễ chuyến kéo cực chậm; Đổi gate đổi chỗ mọi thứ; Đổi chuyến biến thành món khác; Huỷ chuyến về tay không, trừ ít tiền; Thất lạc hành lý chỉ có một chiếc tất; Quá cân hành lý rất nặng và bị phạt"
+  - id: F4
+    result: pass
+    evidence: "index.html:134"
+    item: "Mỗi sự cố có vài câu thông báo hài, đổi luân phiên"
+  - id: F5
+    result: pass
+    evidence: "evidence/level-6.png"
+    item: "Màn chơi có đồng hồ, tiền phải đạt, 5 cảnh châu lục"
+  - id: F6
+    result: pass
+    evidence: "evidence/store.png"
+    item: "Cửa hàng 3 món: thuốc nổ, nước tăng lực, thêm giờ"
+  - id: F7
+    result: pass
+    evidence: "evidence/album.png"
+    item: "Bộ sưu tập, kỷ lục, tạm dừng, tắt tiếng, chế độ dev (chạm tên game 3 lần)"
+  - id: F8
+    result: pass
+    evidence: "evidence/shop.png"
+    item: "Đổi quà (bản thử) riêng của game này: điểm 10/25/60/150/400, đủ một châu +300; 10 quà nhỏ 4.500, 5 quà vừa 5.000, 1 quà lớn 5.500 *(giá: guessed)*; 10 lượt mỗi ngày"
+  - id: S1
+    result: pass
+    evidence: "evidence/album.png"
+    item: "báu vật từng nước · in the slice"
+  - id: S2
+    result: pass
+    evidence: "evidence/level-6.png"
+    item: "sự cố chuyến bay · in the slice"
+  - id: S3
+    result: pass
+    evidence: "evidence/store.png"
+    item: "cửa hàng 3 món · in the slice"
+  - id: S4
+    result: pass
+    evidence: "evidence/shop.png"
+    item: "đổi quà · in the slice"
+  - id: M1
+    result: pass
+    evidence: "evidence/first.png"
+    item: "*(guessed)* Móc đung đưa sẵn, có vàng to nằm nông, bàn tay chỉ chạm để thả."
+  - id: M2
+    result: pass
+    evidence: "index.html:328"
+    item: "Gắp thêm vài món là trúng báu vật đầu tiên, tên nước hiện ra."
+  - id: M3
+    result: pass
+    evidence: "evidence/first.png"
+    item: "Sau đó gặp sự cố \"Trễ chuyến\" đầu tiên: kéo ì ạch, loa thông báo, được 1 đồng."
+  - id: C1
+    result: pass
+    evidence: "evidence/first.png"
+    item: "*(guessed)* Mỗi màn khoảng 45 giây."
+  - id: C2
+    result: pass
+    evidence: "index.html:179"
+    item: "Màn 1 dễ, từ màn 3 mới căng: tiền phải đạt tăng dần, sự cố nhiều hơn và chắn trước báu vật."
+  - id: C3
+    result: pass
+    evidence: "evidence/over.png"
+    item: "Thiếu tiền thì hết ván, báu vật đã gắp vẫn giữ."
+  - id: C4
+    result: pass
+    evidence: "evidence/mythic.png"
+    item: "Báu vật Thường to và nông; Hiếm nhỏ và sâu hơn; Sử thi sâu, có sự cố chắn trước; Huyền thoại nhỏ, biết chạy, từ màn 3; Thần thoại nhỏ nhất, sâu nhất, chạy nhanh và lúc ẩn lúc hiện, từ màn 5."
+measures:
+  - id: step-time
+    value: 0.900
+    unit: ms
+    by: browser
+    detail: "mean 0.007 ms, slowest 0.900 ms, 504 steps"

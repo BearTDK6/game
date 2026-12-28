@@ -1,0 +1,16 @@
+# Where each file in assets/ came from.
+- path: assets/icon-g1.png
+  origin: code
+  tool: "drawn from the game's own art.js"
+  date: 2026-12-28
+  ships: true
+- path: assets/icon-g2.png
+  origin: code
+  tool: "drawn from the game's own art.js"
+  date: 2026-12-28
+  ships: true
+- path: assets/icon-g3.png
+  origin: code
+  tool: "drawn from the game's own art.js"
+  date: 2026-12-28
+  ships: true

@@ -1,0 +1,552 @@
+<!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: Né vật cản và chờ dấu nước tiếp theo có đủ cuốn để chơi lại ngay không? -->
+<!-- Date: 2026-12-28 -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Hộ Chiếu 86</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #17385c; overflow: hidden; overscroll-behavior: none; }
+  body { font-variant-numeric: tabular-nums; }
+  html { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: none; }
+  canvas { position: absolute; left: 50%; transform: translateX(-50%); touch-action: none; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas><canvas id="game"></canvas>
+<script src="vendor/three.js"></script>
+<script src="config.js"></script>
+<script src="countries.js"></script>
+<script src="art.js"></script>
+<script src="models.js"></script>
+<script src="rewards.js"></script>
+<script>
+'use strict';
+// The one-shot's starter: only what the checks read. Keep the fixed step, the clock hook,
+// window.game and the play and figures scenes. Everything else is the game's own: replace
+// what is marked "the game", and draw every figure in the brief's look, in 2D or with three.js.
+
+// ---- Built to be checked ----------------------------------------------------------------
+const params = new URLSearchParams(location.search);
+const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value }); // live: tune.speed is CONFIG.speed.value
+const STEP = 1 / 60;            // simulation step in seconds; motion is per second, never per frame
+const W = 720; let H = 1280;     // portrait; fit() makes H taller on a tall phone
+const PIXEL = false;            // pixel looks: whole-number scale, no smoothing
+const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const TITLE = 'Hộ Chiếu 86';
+const CONTROLS = ['Vuốt để né: trái, phải, lên, xuống', 'Máy tính: phím mũi tên'];
+const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 }; // a check may inject one
+const CHEAP = params.get('render') === 'cheap'; // a headless shot or check: 3D draws cheap; players never see it
+let seed;
+function rng() { // mulberry32; every gameplay random call reads this, never Math.random
+  seed = (seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), seed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const events = []; // window.game.events: anything the game wants a run to see
+
+// ---- Screen ---------------------------------------------------------------------------
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const glCanvas = document.getElementById('gl');
+const gl = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: !CHEAP, alpha: true, preserveDrawingBuffer: CHEAP, powerPreference: 'high-performance' });
+const cam = new THREE.PerspectiveCamera(68, W / H, .5, 260);
+function fit() { // fills the window at any size and pixel ratio; the 3D sits under the flat screen
+  H = innerHeight / innerWidth > 1.6 ? clamp(Math.round(W * innerHeight / innerWidth), 1180, 1600) : 1280;
+  const k = Math.min(innerWidth / W, innerHeight / H), r = k * (devicePixelRatio || 1);
+  canvas.width = Math.round(W * r); canvas.height = Math.round(H * r);
+  gl.setPixelRatio(CHEAP ? .5 : Math.min(devicePixelRatio || 1, 2)); gl.setSize(Math.round(W * k), Math.round(H * k), false);
+  for (const c of [canvas, glCanvas]) { c.style.width = Math.round(W * k) + 'px'; c.style.height = Math.round(H * k) + 'px'; c.style.top = Math.max(0, Math.floor((innerHeight - H * k) / 2)) + 'px'; }
+  cam.aspect = W / H; cam.updateProjectionMatrix(); ctx.setTransform(r, 0, 0, r, 0, 0);
+}
+addEventListener('resize', fit); fit();
+function clear(c) { ctx.fillStyle = c; ctx.fillRect(0, 0, W, H); }
+function text(s, x, y, size, c, align = 'center') {
+  ctx.fillStyle = c; ctx.font = `800 ${size}px ${FONT}`; ctx.textAlign = align;
+  ctx.textBaseline = 'middle'; ctx.fillText(s, x, y);
+}
+
+// ---- Input: keys by position (event.code), OS key repeat ignored ------------------------
+const down = new Set(), hit = new Set();
+const pressed = code => hit.has(code); // true for one step after the key goes down
+addEventListener('keydown', e => {
+  startAudio();
+  if (!e.repeat) { down.add(e.code); hit.add(e.code); }
+  if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+});
+addEventListener('keyup', e => down.delete(e.code));
+let tap = null, touch = null; // this step's tap in logical px; the finger now down
+addEventListener('pointerdown', e => { startAudio(); touch = { x: e.clientX, y: e.clientY, swiped: false }; });
+addEventListener('pointermove', e => { // a swipe counts the moment it is long enough, and one touch can hold several
+  if (!touch) return; const dx = e.clientX - touch.x, dy = e.clientY - touch.y;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 26) return;
+  hit.add(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'ArrowRight' : 'ArrowLeft') : (dy > 0 ? 'ArrowDown' : 'ArrowUp'));
+  touch = { x: e.clientX, y: e.clientY, swiped: true };
+});
+addEventListener('pointerup', e => {
+  startAudio(); const b = canvas.getBoundingClientRect();
+  if (touch && !touch.swiped) tap = { x: (e.clientX - b.left) / b.width * W, y: (e.clientY - b.top) / b.height * H };
+  touch = null;
+});
+addEventListener('pointercancel', () => { touch = null; });
+document.addEventListener('visibilitychange', () => { if (document.hidden && scene === 'play') scene = 'pause'; });
+const inBox = b => tap && tap.x >= b.x && tap.x <= b.x + b.w && tap.y >= b.y && tap.y <= b.y + b.h;
+const go = () => pressed('Space') || pressed('Enter');
+addEventListener('blur', () => down.clear());
+addEventListener('message', e => { if (parent !== window && e.source === parent && e.data === 'menu-pause' && scene === 'play') to('pause'); }); // the menu went back to its home screen
+
+// ---- Audio: started on first input, mute on M --------------------------------------------
+let audio = null, muted = false;
+function startAudio() {
+  if (!audio) {
+    const ac = window.GAME_AUDIO || new (window.AudioContext || window.webkitAudioContext)(); // a check may inject one
+    const out = ac.createGain(); out.gain.value = muted ? 0 : tune.volume;
+    out.connect(ac.destination); audio = { ac, out };
+  }
+  if (audio.ac.state === 'suspended') audio.ac.resume();
+}
+function setMuted(m) { muted = m; if (audio) audio.out.gain.value = m ? 0 : tune.volume; }
+addEventListener('tune', () => setMuted(muted)); // the tweak panel (an add-on), when added, moved a value: the volume follows
+function tone(freq, dur, type = 'square', vol = 0.3) {
+  if (!audio || muted) return;
+  const t = audio.ac.currentTime, o = audio.ac.createOscillator(), g = audio.ac.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(audio.out); o.start(t); o.stop(t + dur);
+}
+
+// ---- Progress, kept on this device ------------------------------------------------------
+const KEY = 'ho-chieu-86-v2', GAME_ID = 'g2'; // v2: rare stamps are earned by skill; the first save is left alone
+let DEV = false, devTaps = 0, devAt = 0; // three quick taps on the title's name: no daily limit; off again on reload
+const NAME = { x: 60, y: 96, w: 600, h: 236 };
+let save;
+function blank() { return { stamps: [], best: 0, bestScore: 0, runs: 0, done: false }; }
+function store() { earn(); try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* private window: play goes on unsaved */ } }
+function load() {
+  save = blank();
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY));
+    if (d && Array.isArray(d.stamps)) {
+      save.stamps = [...new Set(d.stamps)].filter(id => COUNTRIES.some(k => k.id === id));
+      for (const f of ['best', 'bestScore', 'runs']) save[f] = Math.max(0, d[f] | 0);
+      save.done = !!d.done;
+    }
+  } catch (e) { /* nothing saved, or not readable */ }
+}
+const has = k => save.stamps.includes(k.id), members = ci => COUNTRIES.filter(k => k.c === ci);
+
+// ---- The way: hand-made rows, one letter a lane -------------------------------------------
+// . free  o coins  L low: climb  H high: dive  W tall: change lane  l, h: the same with coins.
+// Any row but WWW can be passed, and a lane change takes far less than the time between rows.
+const CHUNKS = [
+  [['o..', 'o..'], ['..o', '..o'], ['.L.', 'o..'], ['L..', '..o'], ['..W', 'o..'], ['W..', '.o.'], ['.H.', '..o'], ['LLL', '.o.'], ['HHH', 'o..']],
+  [['W.W', '.l.', 'o.W'], ['LWo', 'oWL'], ['HoW', 'WoH'], ['LlL', 'W.o'], ['HhH', 'o.W'], ['WoL', 'oWH', 'WLo'], ['oWW', 'o..', 'WoW'], ['L.H', 'Hl.', '.oL'], ['WhW', 'o.o'], ['WlW', '.o.']],
+  [['oWW', 'WWo', 'oWW'], ['WlW', 'WhW', 'lWW'], ['LLl', 'HhH', 'WoW'], ['WWh', 'hWW', 'WlW'], ['HLW', 'WHl', 'hWL'], ['lWW', 'WhW', 'WWl'], ['HhH', 'LlL', 'oWW'], ['WLh', 'lWH', 'HWl', 'WoW']],
+];
+const LESSON = ['..o', '..o', 'LLL', 'HHH', 'o..', '.W.'];
+const LANE = 2.3, AHEAD = 175;
+const easeSpeed = t => Math.min(tune.speed_max, tune.speed_start + tune.speed_ramp * t);
+const rowTime = t => lerp(tune.row_time_start, tune.row_time_min, clamp((t - tune.easy_until) / (tune.hardest_from - tune.easy_until), 0, 1));
+
+// ---- The 3D world ---------------------------------------------------------------------------
+const world = new THREE.Scene(), pools = {}, geos = {};
+world.fog = new THREE.Fog('#ffffff', 62, 165);
+world.add(new THREE.HemisphereLight('#ffffff', '#b9a6d8', 2.3));
+const sun = new THREE.DirectionalLight('#fff4dc', 2.1); sun.position.set(-5, 10, 7); world.add(sun);
+const geo = n => geos[n] || (geos[n] = bake(MODELS[n]()));
+function take(n) { const m = (pools[n] ||= []).pop() || new THREE.Mesh(geo(n), MAT); m.name = n; m.visible = true; m.frustumCulled = false; m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.scale.set(1, 1, 1); world.add(m); return m; }
+function give(m) { world.remove(m); (pools[m.name] ||= []).push(m); }
+const flat = (w, l, n) => { const g = new THREE.PlaneGeometry(w, l, 1, n); g.rotateX(-Math.PI / 2); g.translate(0, 0, -l / 2 + 20); return g; };
+const paint = o => bend(new THREE.MeshBasicMaterial(o));
+const M = { ground: paint({ color: '#fff' }), way: paint({ color: '#fff', polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), dash: paint({ color: '#fff', polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), tuft: bend(new THREE.MeshLambertMaterial({ color: '#fff' })),
+  shade: paint({ color: '#123', transparent: true, opacity: .26, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }) };
+const add = (g, m) => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; world.add(o); return o; };
+const ground = add(flat(260, 230, 70), M.ground), way = add(flat(LANE * 3 + .9, 230, 70), M.way); ground.position.y = -.06;
+const dashes = add(bake(times(36, i => [-1, 1].map(x => part(new THREE.PlaneGeometry(.13, 2.6), '#fff', x * LANE / 2, .01, 18 - i * 6, { rx: -Math.PI / 2 })))), M.dash);
+const tufts = add(bake(times(20, i => times(6, j => { const h = hash(j * 9.1 + 2), x = (j % 2 ? 1 : -1) * (5 + h * 15); return MODELS.tuft().map(p => { p.geo.translate(x, 0, 20 - i * 10 - hash(j + 30) * 10); return p; }); }))), M.tuft);
+const disc = new THREE.CircleGeometry(1, 20); disc.rotateX(-Math.PI / 2);
+const shades = Array.from({ length: 40 }, () => { const m = add(disc, M.shade); m.position.y = .02; return m; });
+const planeBody = new THREE.Group(), planeMesh = new THREE.Mesh(geo('plane'), MAT), prop = new THREE.Mesh(geo('prop'), MAT); prop.position.z = -1.14; planeMesh.frustumCulled = prop.frustumCulled = false; planeBody.add(planeMesh, prop); world.add(planeBody);
+const stormMesh = add(geo('storm'), MAT);
+const clouds = times(6, i => { const m = take('cloud'); m.position.set((i % 2 ? 1 : -1) * (13 + hash(i) * 22), 13 + hash(i + 5) * 9, -70 - i * 9); m.scale.setScalar(1.6 + hash(i + 9)); return m; });
+Object.keys(MODELS).forEach(geo); // built before the first flight, so nothing stalls in it
+const theme = {}, tint = {};
+function setTheme(ci, k = 1) { // k: how far to move toward it
+  const t = THEMES[ci];
+  for (const f of ['top', 'haze', 'ground', 'way', 'tuft']) { tint[f] ||= new THREE.Color(); (theme[f] ||= new THREE.Color(t[f])).lerp(tint[f].set(t[f]), k); }
+  M.ground.color.copy(theme.ground); M.way.color.copy(theme.way); M.tuft.color.copy(theme.tuft); world.fog.color.copy(theme.haze);
+  const bg = `linear-gradient(#${theme.top.getHexString()}, #${theme.haze.getHexString()} 42%)`; if (theme.bg !== bg) glCanvas.style.background = theme.bg = bg;
+}
+function board(k) { // the country's name over its border
+  const c = document.createElement('canvas'); c.width = 640; c.height = 116; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const g = c.getContext('2d'); g.fillStyle = PAPER; g.beginPath(); g.roundRect(8, 8, 624, 100, 22); g.fill(); g.strokeStyle = RARITY[k.rar].color; g.lineWidth = 14; g.stroke(); if (k.rar) stars(g, 320, 26, 12, k.rar + 1, RARITY[k.rar].color); g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const name = k.name; let z = k.rar ? 66 : 80; g.font = `800 ${z}px ${FONT}`; z = Math.min(z, z * 590 / g.measureText(name).width); g.font = `800 ${z}px ${FONT}`; g.fillText(name, 320, k.rar ? 72 : 60);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(8, 1.45), paint({ map: t, transparent: true })); m.frustumCulled = false; world.add(m); return m;
+}
+
+// ---- One flight -----------------------------------------------------------------------------
+let scene, state, book = { page: 0, back: 'title' }, sceneT = 0, wipe = 0;
+const queue = []; function later(s, f) { queue.push({ s, f }); } // sounds a moment later, on the game's own steps
+function to(s) { scene = s; sceneT = 0; wipe = 0; state.prev = state.dist; state.px0 = state.px; state.y0 = state.y; }
+function clearWorld() { if (!state) return; for (const o of state.things) drop(o); }
+function drop(o) { if (o.board) { world.remove(o.m); o.m.geometry.dispose(); o.m.material.map.dispose(); o.m.material.dispose(); } else give(o.m); }
+function reset() {
+  clearWorld(); seed = ((Number(params.get('seed')) || CONFIG.seed) + save.runs * 7919) | 0;
+  let c = save.runs % 5; for (let i = 0; i < 5 && members(c).every(has); i++) c = (c + 1) % 5; // a new start each time, where a stamp is still missing
+  state = { t: 0, score: 0, gained: '', dist: 0, prev: 0, lane: 0, px: 0, px0: 0, y: 0, y0: 0, jt: -1, fast: false, vt: -1, early: 0, roll: 0,
+    storm: 2.4, chase: 1, slow: 1, safe: 0, shake: 0, coins: 0, coinT: 0, coinN: 0, passed: 0, fresh: [], stamp: null, fx: [], beat: 0, beats: 0, ready: 0, fall: 0,
+    things: [], hits: [], coinsOut: [], gates: [], tokens: [], made: 0, lastHard: -99, call: null, purse: balance(), leg: { c, n: 0, used: new Set() }, nextGate: tune.first_gate, nextRow: 40, rowT: 40 / tune.speed_start, rows: [], lastChunk: null, chunks: 0, nextSide: 6, c, shown: c };
+  setTheme(c); fill();
+}
+function start() { if (!playsLeft()) return; usePlay(); save.runs++; store(); reset(); to('play'); }
+const placeAt = d => { let c = state.gates.length ? state.gates[0].before : state.leg.c; for (const g of state.gates) if (g.d <= d) c = g.k.c; return c; };
+function put(n, d, x, o = {}) { const t = { m: take(n), d, x, y: 0, ...o }; if (t.s) t.m.scale.setScalar(t.s); if (t.ry) t.m.rotation.y = t.ry; state.things.push(t); return t; }
+function nextCountry() {
+  const s = state, l = s.leg, n = s.made++;
+  const may = k => !l.used.has(k.id) && (k.rar < 3 || (n - s.lastHard >= tune.hard_apart && n >= (k.rar === 3 ? tune.legendary_from : tune.mythic_from)));
+  let p = members(l.c).filter(may);
+  for (let turn = 0; (l.n >= tune.leg_countries || !p.length) && turn < 2; turn++) {
+    for (let i = 1; i <= 5; i++) { const c = (l.c + i) % 5, q = members(c).filter(may); if (q.length) { l.c = c; l.n = 0; p = q; break; } }
+    if (!p.length) l.used.clear(); // all the way round: again
+  }
+  const fresh = p.filter(k => !has(k)); if (fresh.length) p = fresh; // missing stamps come first
+  const k = p[Math.floor(rng() * p.length)]; l.used.add(k.id); l.n++; if (k.rar > 2) s.lastHard = n; return k;
+}
+// A rare country's stamp waits past its border. Rare: in one lane. Epic: over or under an obstacle.
+// Legendary and mythic: the same, but only after a chain of one-way rows flown without a scrape.
+const only = (l, q) => [-1, 0, 1].map(x => x === l ? q : 'W').join(''), lanes = (l, q, o) => [-1, 0, 1].map(x => x === l ? q : o).join('');
+function trial(g) {
+  const r = g.k.rar, out = [], t = Math.floor(rng() * 3) - 1; let l = Math.floor(rng() * 3) - 1;
+  if (r === 1) return [{ r: lanes(t, 'W', '.') }, { r: '...', tok: g, lane: t, q: '.' }];
+  for (let i = 0; i < (r === 3 ? tune.chain_legendary : r === 4 ? tune.chain_mythic : 0); i++) { const o = [-1, 0, 1].filter(x => x !== l && (r === 4 || Math.abs(x - l) === 1)); l = o[Math.floor(rng() * o.length)]; out.push({ r: only(l, '.LH'[Math.floor(rng() * 3)]), fast: true }); }
+  const q = rng() < .5 ? 'L' : 'H'; out.push({ r: lanes(t, 'W', '.'), fast: r > 2 }, { r: lanes(t, q, '.'), tok: g, lane: t, q }); return out;
+}
+function fill() { // builds the way ahead
+  const s = state, end = s.dist + AHEAD;
+  while (s.nextGate < end + 60) {
+    const before = s.leg.c, k = nextCountry(), d = s.nextGate; s.gates.push({ d, k, before, passed: false });
+    const need = has(k) ? 0 : [0, 4, 4, 5 + tune.chain_legendary, 5 + tune.chain_mythic][k.rar] * tune.speed_max * tune.row_time_min; // room for its own rows
+    s.nextGate += Math.max(tune.country_length + tune.country_size * k.size, k.rar > 2 ? need : 0);
+    put('gate', d, 0); const m = board(k); s.things.push({ m, board: true, d: d - .22, x: 0, y: 5.97 });
+    put(k.motif, d + 7, -10.2, { s: 1.45, ry: .45 }); put(k.motif, d + 7, 10.2, { s: 1.45, ry: -.45 });
+  }
+  while (s.nextRow < end) {
+    if (!s.rows.length) { const g = s.gates.find(g => !g.set && g.d + 12 < s.nextRow); if (g) { g.set = true; if (g.k.rar && !has(g.k)) { s.rows = trial(g); g.from = s.nextRow - 3; } } }
+    if (!s.rows.length) {
+      if (save.runs <= 1 && !s.chunks) s.rows = LESSON.slice();
+      else {
+        const t = s.rowT, lvl = t < tune.easy_until ? 0 : t < tune.hard_from ? (rng() < .25 ? 0 : 1) : (rng() < clamp((t - tune.hard_from) / (tune.hardest_from - tune.hard_from), .3, .85) ? 2 : 1);
+        if (t > tune.easy_until && s.chunks % 4 === 3) s.rows = ['S', '.o.'];
+        else { let c; do c = CHUNKS[lvl][Math.floor(rng() * CHUNKS[lvl].length)]; while (c === s.lastChunk); s.lastChunk = c; s.rows = (rng() < .5 ? c : c.map(r => [...r].reverse().join(''))).slice(); }
+      }
+      s.chunks++;
+    }
+    const it = s.rows.shift(), one = typeof it === 'string' ? { r: it } : it; row(one.r, s.nextRow, placeAt(s.nextRow));
+    if (one.tok && !one.tok.broken) { const o = put('token' + one.tok.k.rar, s.nextRow, one.lane * LANE, { y: one.q === 'L' ? 3.1 : one.q === 'H' ? .55 : 1.1, coin: true }); s.tokens.push({ o, g: one.tok }); }
+    const dt = one.fast ? Math.max(tune.chain_time_min, rowTime(s.rowT) * tune.chain_pace) : rowTime(s.rowT); s.nextRow += dt * easeSpeed(s.rowT); s.rowT += dt;
+  }
+  while (s.nextSide < end) {
+    const c = placeAt(s.nextSide), T = THEMES[c].side;
+    for (const q of [-1, 1]) { if (s.gates.some(g => Math.abs(g.d + 7 - s.nextSide) < 9)) continue; const n = T[Math.floor(rng() * T.length)], far = 10 + rng() * 11; put(n, s.nextSide + rng() * 5, q * far, { s: 1 + rng() * .7, ry: rng() * 1.2 - .6 }); }
+    s.nextSide += 10;
+  }
+}
+function block(kind, lane, d, o) { const h = { kind, x: lane * LANE, d, hw: .9, hd: .6, ...o }; state.hits.push(h); return h; }
+function coinLine(lane, d, arc) { for (let i = 0; i < 4; i++) { const u = (i - 1.5) * 2.6, o = put('coin', d + u, lane * LANE, { y: 1 + (arc > 0 ? 2.1 * (1 - (u / 7) ** 2) : arc < 0 ? -.45 : 0), coin: true }); state.coinsOut.push(o); } }
+function row(r, d, c) {
+  if (r === 'S') return special(c, d);
+  [...r].forEach((q, i) => {
+    const lane = i - 1, Q = q.toUpperCase();
+    if (q === 'o') coinLine(lane, d, 0); if (q === 'l') coinLine(lane, d, 1); if (q === 'h') coinLine(lane, d, -1);
+    if (Q === 'L' || Q === 'H' || Q === 'W') { put({ L: 'low', H: 'high', W: 'wall' }[Q] + c, d, lane * LANE, { ob: true }); block(Q, lane, d); }
+  });
+}
+function special(c, d) { // each continent's own
+  const q = rng() < .5 ? -1 : 1, n = THEMES[c].special;
+  if (c === 0) { put(n, d, 0, { ob: true, wide: 3 }); [-1, 0, 1].forEach(l => block('L', l, d)); }
+  else if (c === 1) { const m = put(n, d, -q * LANE, { ob: true }); const h = block('W', -q, d); m.drift = h; h.from = -q * LANE; h.to = 0; coinLine(q, d, 0); } // drifts into the middle lane
+  else if (c === 2) { put(n, d, -q * LANE, { ob: true, ry: q < 0 ? Math.PI : 0 }); block('W', -q, d, { hd: 1.1 }); block('H', 0, d); coinLine(0, d, -1); }
+  else if (c === 3) { put(n, d, 0, { ob: true, wide: 3 }); block('W', -1, d); block('L', 0, d); block('W', 1, d); coinLine(0, d, 1); }
+  else { put(n, d, 0, { ob: true, wide: 3, ry: q < 0 ? Math.PI : 0 }); [-1, 0, 1].forEach(l => block('H', l, d)); }
+}
+const swoosh = f => { tone(f, .1, 'sine', .22); later(.05, () => tone(f * 1.35, .1, 'sine', .16)); };
+function steer() {
+  const s = state, L = pressed('ArrowLeft') || pressed('KeyA'), R = pressed('ArrowRight') || pressed('KeyD'), U = pressed('ArrowUp') || pressed('KeyW') || pressed('Space'), D = pressed('ArrowDown') || pressed('KeyS');
+  if (L && s.lane > -1) { s.lane--; swoosh(420); } if (R && s.lane < 1) { s.lane++; swoosh(420); }
+  if (U) s.early = tune.buffer_time;
+  if (s.early > 0 && s.jt < 0) { s.jt = 0; s.fast = false; s.vt = -1; s.early = 0; swoosh(560); }
+  if (D) { if (s.jt >= 0) { s.jt = Math.max(s.jt, 1 - s.jt); s.fast = true; } else { s.vt = 0; swoosh(300); } }
+}
+function fly(dt) {
+  const s = state; s.t += dt; s.prev = s.dist; s.px0 = s.px; s.y0 = s.y;
+  s.slow = Math.min(1, s.slow + dt * (1 - tune.hit_slow) / tune.hit_recover);
+  s.speed = easeSpeed(s.t) * s.slow; s.dist += s.speed * dt; s.early -= dt; s.safe -= dt; s.shake = Math.max(0, s.shake - dt);
+  const goal = s.lane * LANE, v = LANE / tune.lane_time * dt, dx = clamp(goal - s.px, -v, v); s.px += dx; s.roll = lerp(s.roll, -dx / v * .7, Math.min(1, dt * 14));
+  if (s.jt >= 0) { s.jt += dt / tune.jump_time * (s.fast ? 3 : 1); if (s.jt >= 1) { s.jt = -1; s.y = 0; if (s.fast) s.vt = 0; } else s.y = 4 * tune.jump_height * s.jt * (1 - s.jt); }
+  else if (s.vt >= 0) { s.vt += dt / tune.dive_time; s.y = -.55 * Math.min(1, s.vt * 7, (1 - s.vt) * 7); if (s.vt >= 1) { s.vt = -1; s.y = 0; } }
+  for (const g of s.gates) if (!g.passed && g.d <= s.dist) cross(g);
+  for (const h of s.hits) {
+    if (h.to !== undefined) h.x = lerp(h.from, h.to, clamp((75 - (h.d - s.dist)) / 45, 0, 1));
+    if (h.done || h.d - h.hd - .7 > s.dist) continue;
+    if (h.d + h.hd + .5 < s.dist) { h.done = true; continue; }
+    if (Math.abs(h.x - s.px) > h.hw + .62 - tune.forgive) continue;
+    if (h.kind === 'L' && s.y > .8 - tune.forgive) continue;
+    if (h.kind === 'H' && s.y < -.3 + tune.forgive) continue;
+    if (s.safe <= 0) { h.done = true; bump(); if (scene !== 'play') return; }
+  }
+  s.coinT -= dt; if (s.coinT <= 0) s.coinN = 0;
+  s.coinsOut = s.coinsOut.filter(o => {
+    if (o.d < s.dist - 2) return false;
+    if (Math.abs(o.d - s.dist) < 1.3 && Math.abs(o.x - s.px) < 1.25 && Math.abs(o.y - 1 - s.y) < 1.25) {
+      o.gone = true; s.coins++; s.coinN = Math.min(s.coinN + 1, 14); s.coinT = .7; tone(660 * 2 ** (s.coinN / 12), .12, 'triangle', .3); s.fx.push({ t: 0, kind: 'coin', x: o.x, y: o.y }); return false;
+    } return true;
+  });
+  s.tokens = s.tokens.filter(q => {
+    if (q.o.gone || q.o.d < s.dist - 2) return false;
+    if (Math.abs(q.o.d - s.dist) < 1.2 && Math.abs(q.o.x - s.px) < 1.15 && Math.abs(q.o.y - 1 - s.y) < 1.15) { q.o.gone = true; q.g.won = true; win(q.g.k, false); return false; }
+    return true;
+  });
+  s.things = s.things.filter(o => { if (o.gone || o.d < s.dist - 14) { drop(o); return false; } return true; });
+  s.hits = s.hits.filter(h => !h.done); s.gates = s.gates.filter(g => g.d > s.dist - 700 || !g.passed);
+  fill(); s.score = Math.floor(s.dist) + s.coins * tune.coin_points;
+  if (s.storm > 0) { s.storm -= dt; if (s.storm <= 0 && s.t > 4) tone(523, .3, 'sine', .25); }
+  s.chase = lerp(s.chase, s.storm > 0 ? 1 : 0, dt * 3); setTheme(s.shown, Math.min(1, dt * 1.6)); tickFx(dt); music(dt);
+}
+function tickFx(dt) { const s = state; if (s.stamp && (s.stamp.t += dt) > 1.5) s.stamp = null; if (s.call && (s.call.t += dt) > 2) s.call = null; s.fx.forEach(f => f.t += dt); s.fx = s.fx.filter(f => f.t < .6); }
+function cross(g) {
+  const s = state, k = g.k; g.passed = true; s.passed++; s.shown = k.c;
+  save.best = Math.max(save.best, s.passed); store(); const enter = g.before !== k.c;
+  if (k.rar && !has(k)) { s.call = { t: 0, text: k.rar > 2 ? `${RARITY[k.rar].name}! Đừng quệt lần nào` : `${RARITY[k.rar].name}! Bay vào dấu`, c: RARITY[k.rar].color }; tone(660, .12, 'triangle', .3); later(.1, () => tone(880, .16, 'triangle', .3)); if (enter) s.stamp = null; return; }
+  win(k, enter);
+}
+function win(k, enter) {
+  const s = state, fresh = !has(k); if (fresh) { save.stamps.push(k.id); s.fresh.push(k); store(); }
+  s.stamp = { k, t: 0, fresh, land: enter }; if (k.rar) s.call = null; events.push('stamp:' + k.id + ':' + k.rar);
+  tone(130, .16, 'square', .3); later(.05, () => tone(82, .2, 'sine', .6));
+  if (fresh) [0, 4, 7, 12, 16, 19].slice(0, 3 + Math.max(0, k.rar - 1)).forEach((n, i) => later(.12 + i * .07, () => tone(523 * 2 ** (n / 12), .2, 'triangle', .3)));
+}
+function bump() {
+  const s = state; s.shake = .4;
+  for (const g of s.gates) if (g.k.rar > 2 && g.from !== undefined && g.from < s.dist + 2 && !g.won && !g.broken && !(s.tokens.length && s.tokens.some(q => q.g === g && q.o.d < s.dist)) && s.dist < g.from + 700 && !has(g.k)) { g.broken = true; s.tokens.forEach(q => { if (q.g === g) q.o.gone = true; }); s.call = { t: 0, text: `Quệt rồi, mất dấu ${g.k.name}`, c: '#4b4a78' }; }
+  tone(110, .3, 'sawtooth', .35); later(.05, () => tone(70, .35, 'square', .3)); s.fx.push({ t: 0, kind: 'bump', x: s.px, y: 1 + s.y });
+  if (s.storm > 0 && s.t > 4) { events.push('caught'); s.gained = `${s.passed} nước`; save.bestScore = Math.max(save.bestScore, s.score); store(); to('over'); [0, -3, -7, -12].forEach((n, i) => later(.1 + i * .13, () => tone(330 * 2 ** (n / 12), .22, 'triangle', .4))); return; }
+  events.push('scrape'); s.storm = tune.storm_time; s.slow = tune.hit_slow; s.safe = tune.safe_time;
+}
+const TUNE_NOTES = [0, 7, 12, 7, 3, 10, 12, 15], ROOTS = [196, 220, 175, 208, 233];
+function music(dt) { // a beat that hurries with the plane
+  const s = state; s.beat -= dt; if (s.beat > 0) return;
+  s.beat += .2 * Math.sqrt(tune.speed_start / Math.max(10, s.speed)); const n = s.beats++, v = tune.music * (s.storm > 0 ? .7 : .45), r = ROOTS[s.shown];
+  if (n % 4 === 0) tone(r / 2 * (n % 32 >= 16 ? .75 : 1), .22, 'triangle', v); if (n % 4 === 2) tone(2400, .03, 'square', v * .12);
+  if (n % 2 === 0 || n % 16 > 11) tone(r * 2 ** (TUNE_NOTES[(n >> 1) % 8] / 12), .12, 'square', v * .18);
+}
+
+// ---- Drawing ----------------------------------------------------------------------------------
+const at = new THREE.Vector3();
+function spot(x, y, z = 0) { at.set(x, y, z).project(cam); return [(at.x + 1) / 2 * W, (1 - at.y) / 2 * H]; }
+function drawWorld() {
+  const s = state, d = lerp(s.prev, s.dist, ALPHA), x = lerp(s.px0, s.px, ALPHA), y = lerp(s.y0, s.y, ALPHA), T = s.t + s.fall;
+  let n = 0; const shade = (X, Z, w, l) => { const m = shades[n++]; if (m) { m.visible = true; m.position.x = X; m.position.z = Z; m.scale.set(w, 1, l); } };
+  for (const o of s.things) {
+    const z = d - o.d; o.m.position.set(o.drift ? o.drift.x : o.x, o.y, z);
+    if (o.board || o.m.name === 'gate') o.m.visible = z < 1; // once crossed, the border never blocks the view
+    if (o.coin) o.m.rotation.y = T * 4 + o.d * .3; if (o.drift) { o.m.position.y = Math.sin(T * 2) * .12; o.m.rotation.y = T * .5; }
+    if (o.ob && z > -110) shade(o.m.position.x, z, o.wide || 1.05, .8);
+  }
+  dashes.position.z = d % 6; tufts.position.z = d % 10;
+  const p = Math.min(1, s.fall * 1.2); shade(x, 0, .95 - y * .13, .85 - y * .12); for (; n < shades.length; n++) shades[n].visible = false;
+  planeBody.position.set(x, 1 + y + Math.sin(T * 5) * .05 - p * .5, 0); planeBody.rotation.set(clamp((s.y - s.y0) * 5, -.45, .45) + p * .3, 0, s.roll + p * 7); prop.rotation.z = T * 34;
+  planeBody.visible = s.safe <= 0 || Math.floor(s.t * 14) % 2 === 0 || p > 0;
+  const c = s.chase + p; stormMesh.position.set(x * .85, 1 + Math.sin(T * 3) * .15 + p * .4, lerp(13, 3.9, Math.min(1, c)) - p * 2.2); stormMesh.scale.setScalar(.62 + p * .35); stormMesh.visible = c > .02; stormMesh.rotation.z = Math.sin(T * 7) * .06;
+  clouds.forEach((m, i) => { m.position.x += .004 * (i % 2 ? 1 : -1); });
+  const q = s.shake * .5; cam.fov = 68 + 8 * clamp((s.speed || 0) / tune.speed_max, 0, 1); cam.updateProjectionMatrix();
+  cam.position.set(x * .62 + Math.sin(T * 61) * q, 5.2 + Math.max(0, y) * .3 + Math.cos(T * 53) * q, 8.5); cam.lookAt(x * .72, 1.3 + Math.max(0, y) * .2, -9); cam.updateMatrixWorld();
+  gl.render(world, cam);
+}
+function burst(x, y, p, n, dist, c) {
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2 + hash(i) * .4, q = dist * (1 - (1 - p) ** 3) * (.6 + hash(i + 9) * .5);
+    ctx.save(); ctx.globalAlpha = 1 - p; ctx.translate(x + Math.cos(a) * q, y + Math.sin(a) * q); ctx.rotate(a + p * 5); rr(ctx, -8, -5, 16, 10, 3, [c, '#ffffff', '#ffef5c'][i % 3]); ctx.restore();
+  }
+}
+function label(s, x, y, size, fg = INK, bg = 'rgba(255,255,255,.95)') { ctx.font = `800 ${size}px ${FONT}`; const w = ctx.measureText(s).width + size * 1.1; rr(ctx, x - w / 2, y - size * .82, w, size * 1.64, size * .82, bg); text(s, x, y + 1, size, fg); return w; }
+const B = {
+  pause: () => ({ x: 24, y: 24, w: 76, h: 76 }), main: () => ({ x: 90, y: H - 290, w: W - 180, h: 120 }), second: () => ({ x: 90, y: H - 146, w: 170, h: 84 }), gift: () => ({ x: 275, y: H - 146, w: 170, h: 84 }), third: () => ({ x: 460, y: H - 146, w: 170, h: 84 }),
+  prev: () => ({ x: 20, y: H - 126, w: 100, h: 90 }), next: () => ({ x: W - 120, y: H - 126, w: 100, h: 90 }), close: () => ({ x: 150, y: H - 126, w: W - 300, h: 90 }),
+};
+function button(b, s, size = 40, bg = '#ff4d5e', edge = '#b3202e', fg = '#ffffff') { rr(ctx, b.x, b.y + 9, b.w, b.h, 30, edge); rr(ctx, b.x, b.y, b.w, b.h, 30, bg); if (s) text(s, b.x + b.w / 2, b.y + b.h / 2 + 2, size, fg); }
+const soft = (b, s, size = 27) => button(b, s, size, '#ffffff', '#b9c9dc', INK);
+const giftBtn = () => button(B.gift(), 'Đổi quà', 27, '#ffd23f', '#c9920c', INK), wantsGift = () => pressed('KeyG') || inBox(B.gift());
+const mainBtn = (s, size) => playsLeft() ? button(B.main(), s, size) : button(B.main(), 'Hết lượt hôm nay', 40, '#9db3ba', '#758b93');
+const playsText = () => DEV ? 'DEV: không giới hạn' : `Còn ${playsLeft()} lượt hôm nay`;
+function arrow(x, y, dir, size, c) { ctx.save(); ctx.translate(x, y); ctx.rotate(dir); poly(ctx, [0, -size, size * .9, 0, size * .38, 0, size * .38, size, -size * .38, size, -size * .38, 0, -size * .9, 0], c); ctx.restore(); }
+function drawHud() {
+  const s = state, p = B.pause(); soft(p, ''); rr(ctx, p.x + 24, p.y + 21, 10, 34, 4, INK); rr(ctx, p.x + 42, p.y + 21, 10, 34, 4, INK);
+  rr(ctx, W / 2 - 130, 24, 260, 84, 30, 'rgba(255,255,255,.95)'); text(`${s.passed} nước`, W / 2, 56, 42, INK); text(`Kỷ lục ${save.best}`, W / 2, 90, 22, '#4b6478');
+  rr(ctx, W - 194, 24, 170, 84, 30, 'rgba(255,255,255,.95)'); text(`${s.score}`, W - 109, 54, 34, INK); poly(ctx, [W - 158, 78, W - 146, 90, W - 158, 102, W - 170, 90], '#f0a000'); text(`${s.coins}`, W - 104, 90, 24, '#8a5a00');
+  if (s.storm > 0 && s.t > 3) { const w = 300, x = W / 2 - w / 2; rr(ctx, x, 124, w, 44, 22, '#4b4a78'); rr(ctx, x + 5, 129, Math.max(34, (w - 10) * s.storm / tune.storm_time), 34, 17, '#d1224a'); text('Bão sát sau lưng!', W / 2, 147, 24, '#ffffff'); }
+}
+function drawFx() {
+  const s = state;
+  for (const f of s.fx) { const [x, y] = spot(f.x, f.y), p = f.t / .6; burst(x, y, p, f.kind === 'coin' ? 6 : 16, f.kind === 'coin' ? 70 : 200, f.kind === 'coin' ? '#ffb91f' : '#ff4d5e'); }
+  if (s.speed > 34 && scene === 'play') { ctx.strokeStyle = `rgba(255,255,255,${clamp((s.speed - 34) / 26, 0, .5)})`; ctx.lineWidth = 4; for (let i = 0; i < 10; i++) { const a = hash(i) * 6.28, q = 420 + (hash(i + 3) * 400 + s.t * 1300) % 400; ctx.beginPath(); ctx.moveTo(W / 2 + Math.cos(a) * q, H * .45 + Math.sin(a) * q); ctx.lineTo(W / 2 + Math.cos(a) * (q + 80), H * .45 + Math.sin(a) * (q + 80)); ctx.stroke(); } }
+  if (s.call) { ctx.globalAlpha = clamp((2 - s.call.t) * 4, 0, 1); label(s.call.text, W / 2, 440, 40, '#ffffff', s.call.c); ctx.globalAlpha = 1; }
+  const m = s.stamp; if (!m) return;
+  const a = clamp((1.5 - m.t) * 4, 0, 1), z = m.t < .14 ? lerp(2.6, 1, (m.t / .14) ** 2) : 1 + .07 * Math.exp(-(m.t - .14) * 12) * Math.sin(m.t * 60);
+  ctx.globalAlpha = a; stamp(ctx, m.k, W - 128, 262, 92 * z); if (m.t > .14) { if (m.t < .6) burst(W - 128, 262, (m.t - .14) / .46, 12, 170, CONTINENTS[m.k.c].land); ctx.globalAlpha = a; if (m.fresh) label(`+${POINTS()[m.k.rar]} điểm`, W - 128, 382, 28, m.k.rar ? '#ffffff' : INK, m.k.rar ? RARITY[m.k.rar].color : '#ffef5c'); if (m.land) label(`Tới ${CONTINENTS[m.k.c].name}!`, W / 2, 440, 42, '#ffffff', INK); }
+  ctx.globalAlpha = 1;
+}
+function hint() { // the first flights: what the next row asks for
+  const s = state; if (save.runs > 2 || s.t > 13) return; const y = H - 150, k = Math.sin(s.t * 8) * 10;
+  const h = s.hits.filter(h => h.d > s.dist + 1), n = h.length && h[0].d - s.dist < 34 ? h[0] : null;
+  if (!n) { if (s.t < 3 && save.runs <= 1) { label('Vuốt sang bên', W / 2, y, 40); arrow(W / 2 + 260 + k, y, Math.PI / 2, 38, '#ff4d5e'); arrow(W / 2 - 260 - k, y, -Math.PI / 2, 38, '#ff4d5e'); } return; }
+  const all = h.filter(q => Math.abs(q.d - n.d) < 1); if (!all.some(q => Math.abs(q.x - s.lane * LANE) < 1)) return;
+  if (n.kind === 'W') { label('Né sang bên!', W / 2, y, 44, INK, '#ffef5c'); return; }
+  label(n.kind === 'L' ? 'Vuốt lên!' : 'Vuốt xuống!', W / 2, y, 50, INK, '#ffef5c'); arrow(W / 2 + 230, y + (n.kind === 'L' ? -k : k), n.kind === 'L' ? 0 : Math.PI, 40, '#ff4d5e');
+}
+const veil = a => { ctx.fillStyle = `rgba(18,40,80,${a})`; ctx.fillRect(0, 0, W, H); };
+const isMute = b => pressed('KeyM') || inBox(b), soundName = () => muted ? 'Bật tiếng' : 'Tắt tiếng';
+
+// ---- Scenes: the day-one screens the brief calls for --------------------------------------
+// figures: every obstacle and unit side by side (?scene=figures; &set=2 the landmarks).
+// The checks look for play by name.
+let show = null;
+function figures() {
+  const F = FIGURE_NAMES, list = params.get('set') === '2' ? Object.keys(MODELS).slice(0, 21).map(n => [n, n, 5.6])
+    : [...['low', 'high', 'wall'].flatMap(t => F[t].map((n, i) => [t + i, n, t === 'wall' ? 7 : 4.2])), ...THEMES.map((t, i) => [t.special, F.special[i], 7.6]), ['plane', 'Máy bay', 3], ['storm', 'Cơn bão', 6], ['gate', 'Biên giới', 9.5], ['coin', 'Xu', 2], ...[1, 2, 3, 4].map(i => ['token' + i, RARITY[i].name, 3])];
+  const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight('#ffffff', '#b9a6d8', 2.3)); const l = new THREE.DirectionalLight('#fff4dc', 2.1); l.position.set(-5, 10, 7); sc.add(l);
+  const cols = 4, rows = Math.ceil(list.length / cols), ch = (H - 20) / rows;
+  list.forEach(([n, , size], i) => { const m = new THREE.Mesh(geo(n), MAT), k = Math.min(150, ch - 46) / (size * 1.3); m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox; m.scale.setScalar(k); m.rotation.set(.18, n === 'plane' ? .6 : n === 'storm' ? 2.8 : -.35, 0); m.position.set((i % cols + .5) * 180 - 360, H / 2 - 10 - Math.floor(i / cols) * ch - (ch - 40) / 2 - (b.max.y + b.min.y) / 2 * k, -200); sc.add(m); });
+  return { sc, list, cols, ch, cam: new THREE.OrthographicCamera(-W / 2, W / 2, H / 2, -H / 2, -900, 900) };
+}
+const scenes = {
+  gifts: giftScene,
+  figures: {
+    update(dt) { state.t += dt; },
+    draw() { show ||= figures(); glCanvas.style.background = '#a9dcf0'; gl.render(show.sc, show.cam); show.list.forEach(([, n], i) => text(n, (i % show.cols + .5) * 180, 10 + (Math.floor(i / show.cols) + 1) * show.ch - 16, 22, INK)); },
+  },
+  title: {
+    update(dt) {
+      const s = state; s.t += dt; s.prev = s.dist; s.dist += 13 * dt; s.speed = 13; s.chase = 0; s.storm = 0; s.nextRow = s.dist + AHEAD + 40; // a quiet flight, no obstacles
+      s.things = s.things.filter(o => { if (o.ob || o.coin || o.d < s.dist - 14) { drop(o); return false; } return true; }); s.hits = []; s.coinsOut = [];
+      for (const g of s.gates) if (!g.passed && g.d <= s.dist) { g.passed = true; s.shown = g.k.c; } s.gates = s.gates.filter(g => g.d > s.dist - 200); fill(); setTheme(s.shown, Math.min(1, dt * 1.6));
+      if (isMute(B.third())) { setMuted(!muted); return; }
+      if (inBox(B.second()) || pressed('KeyH')) { book = { page: s.shown, back: 'title' }; to('passport'); return; }
+      if (wantsGift()) { openShop('title'); return; }
+      if (inBox(NAME)) { devTaps = s.t - devAt < .6 ? devTaps + 1 : 1; devAt = s.t; if (devTaps === 3) { DEV = !DEV; devTaps = 0; tone(DEV ? 880 : 330, .25, 'triangle', .4); } return; }
+      if (go() || tap) start();
+    },
+    draw() {
+      drawWorld(); rr(ctx, 60, 96, W - 120, 236, 44, 'rgba(255,250,240,.95)'); text('Hộ Chiếu', W / 2 - 78, 176, 78, INK); stamp(ctx, COUNTRIES.find(k => k.id === 'vn'), W - 146, 212, 66, .16); text('86', W / 2 - 78, 270, 104, '#d92f42');
+      label(save.stamps.length ? `${save.stamps.length}/86 dấu · kỷ lục ${save.best} nước` : 'Bay qua 86 nước, đóng đủ dấu!', W / 2, 384, 30);
+      label(CONTROLS[0], W / 2, H - 392, 28); label(playsText(), W / 2, H - 336, 26);
+      mainBtn('BAY THÔI', 56); soft(B.second(), 'Hộ chiếu'); giftBtn(); soft(B.third(), soundName());
+    },
+  },
+  play: {
+    update(dt) {
+      if (pressed('KeyP') || pressed('Escape') || inBox(B.pause())) { to('pause'); return; }
+      if (state.ready > 0) { state.ready -= dt; return; }
+      steer(); fly(dt);
+      if (scene === 'play' && !save.done && save.stamps.length === COUNTRIES.length) { save.done = true; save.bestScore = Math.max(save.bestScore, state.score); store(); to('results'); [0, 4, 7, 12, 16, 19, 24].forEach((n, i) => later(i * .14, () => tone(262 * 2 ** (n / 12), .4, 'triangle', .4))); }
+    },
+    draw() { drawWorld(); drawFx(); drawHud(); if (state.ready > 0) label('Sẵn sàng…', W / 2, H * .4, 60); else hint(); },
+  },
+  pause: {
+    update() {
+      if (isMute(B.third())) { setMuted(!muted); return; }
+      if (inBox(B.second()) || pressed('KeyH')) { book = { page: state.shown, back: 'pause' }; to('passport'); return; }
+      if (wantsGift()) { openShop('pause'); return; }
+      if (pressed('KeyP') || pressed('Escape') || go() || inBox(B.main())) { state.ready = .9; to('play'); }
+    },
+    draw() { drawWorld(); veil(.6); text('Tạm dừng', W / 2, H * .4, 76, '#ffffff'); button(B.main(), 'BAY TIẾP', 54); soft(B.second(), 'Hộ chiếu'); giftBtn(); soft(B.third(), soundName()); },
+  },
+  over: {
+    update(dt) {
+      sceneT += dt; state.fall += dt; state.shake = Math.max(0, state.shake - dt); tickFx(dt); if (sceneT < .9) return; // a late swipe never skips it
+      if (inBox(B.second()) || pressed('KeyH')) { book = { page: state.shown, back: 'over' }; to('passport'); sceneT = 1; return; }
+      if (wantsGift()) { openShop('over'); return; }
+      if (inBox(B.third())) { reset(); to('title'); return; }
+      if (go() || pressed('KeyR') || inBox(B.main())) start();
+    },
+    draw() {
+      const s = state; drawWorld(); drawFx(); if (sceneT < .7) return; const u = backOut((sceneT - .7) * 3); veil(.5);
+      ctx.save(); ctx.translate(W / 2, H * .4); ctx.scale(u, u); ctx.translate(-W / 2, -H * .4);
+      rr(ctx, 44, 130, W - 88, H - 470, 44, PAPER); text('Bão bắt kịp rồi!', W / 2, 200, 58, INK);
+      text(`${s.passed} nước`, W / 2, 310, 108, '#d92f42'); if (s.passed && s.passed === save.best) label('Kỷ lục mới!', W / 2, 400, 34, INK, '#ffef5c'); else text(`Kỷ lục: ${save.best} nước`, W / 2, 400, 34, INK);
+      text(`${s.score} điểm · ${s.coins} xu`, W / 2, 462, 30, '#4b6478');
+      label(`Ví quà: ${num(balance())} điểm${balance() > s.purse ? ` (+${num(balance() - s.purse)})` : ''}`, W / 2, 516, 28, INK, '#ffef5c'); const f = [...s.fresh].sort((a, b) => b.rar - a.rar).slice(0, 4); f.forEach((k, i) => stamp(ctx, k, W / 2 + (i - (f.length - 1) / 2) * 142, 604, 54));
+      const y = H - 470; text(s.fresh.length ? `+${s.fresh.length} dấu mới` : 'Chưa có dấu mới', W / 2, y - 22, 32, INK); rr(ctx, 110, y + 6, W - 220, 42, 21, '#d5dfe6'); if (save.stamps.length) rr(ctx, 110, y + 6, Math.max(42, (W - 220) * save.stamps.length / 86), 42, 21, '#ffb91f'); text(`Hộ chiếu ${save.stamps.length}/86`, W / 2, y + 28, 26, INK);
+      text(playsText(), W / 2, y + 84, 24, '#4b6478'); ctx.restore(); mainBtn('BAY LẠI', 56); soft(B.second(), 'Hộ chiếu'); giftBtn(); soft(B.third(), 'Màn đầu');
+    },
+  },
+  passport: {
+    update() {
+      if (pressed('ArrowRight') || inBox(B.next())) book.page = (book.page + 1) % 5; else if (pressed('ArrowLeft') || inBox(B.prev())) book.page = (book.page + 4) % 5;
+      else if (pressed('Escape') || pressed('KeyH') || go() || inBox(B.close())) { const b = book.back; to(b); if (b === 'over') sceneT = 2; }
+    },
+    draw() {
+      const ci = book.page, c = CONTINENTS[ci], m = members(ci), got = m.filter(has).length, cols = m.length > 15 ? 4 : 3, rows = Math.ceil(m.length / cols), cw = (W - 40) / cols, ch = Math.min((H - 316) / rows, cw + 34), q = Math.min(cw * .4, (ch - 40) / 2);
+      clear(PAPER); ctx.fillStyle = c.land; ctx.fillRect(0, 0, W, 150); text(c.name, W / 2, 60, 54, INK); text(`${got}/${m.length} dấu · cả hộ chiếu ${save.stamps.length}/86`, W / 2, 118, 30, INK);
+      m.forEach((k, i) => {
+        const x = 20 + cw * (i % cols + .5), y = 168 + ch * Math.floor(i / cols) + q + 4;
+        if (has(k)) stamp(ctx, k, x, y, q * .95); else { ctx.save(); ctx.translate(x, y); stampFrame(ctx, Math.floor(hash(k.n * 3 + 1) * 4), q * .92); ctx.fillStyle = '#eef0ec'; ctx.fill(); ctx.strokeStyle = '#9db3ba'; ctx.lineWidth = 3; ctx.setLineDash([9, 8]); ctx.stroke(); ctx.globalAlpha = .18; motif(ctx, k.motif, 0, q * .45, q * .9); ctx.restore(); }
+        let z = cols === 4 ? 22 : 26; ctx.font = `800 ${z}px ${FONT}`; z = Math.min(z, z * (cw - 6) / ctx.measureText(k.name).width); text(k.name, x, y + q + 18, z, has(k) ? INK : '#5b7480'); const sw = 16 + (k.rar + 1) * 16; rr(ctx, x - sw / 2, y - q - 4, sw, 22, 11, RARITY[k.rar].color); stars(ctx, x, y - q + 7, 6, k.rar + 1, '#ffffff');
+      });
+      soft(B.prev(), ''); soft(B.next(), ''); let b = B.prev(); poly(ctx, [b.x + 62, b.y + 24, b.x + 34, b.y + 45, b.x + 62, b.y + 66], INK); b = B.next(); poly(ctx, [b.x + 38, b.y + 24, b.x + 66, b.y + 45, b.x + 38, b.y + 66], INK); button(B.close(), 'Đóng', 38);
+    },
+  },
+  results: { // every stamp: the passport is full
+    update(dt) { sceneT += dt; state.fall = 0; if (sceneT > 1 && (inBox({ ...B.second(), x: 275 }) || pressed('KeyH'))) { book = { page: 0, back: 'results' }; to('passport'); return; } if (sceneT > 1.2 && (go() || inBox(B.main()))) { state.ready = .9; to('play'); } },
+    draw() {
+      drawWorld(); veil(.55); burst(W / 2, H * .42, sceneT / 2.5 % 1, 40, 520, '#ff4d5e'); ctx.globalAlpha = 1; text('Đủ 86 dấu!', W / 2, 190, 96, '#ffffff'); text('Bạn đã bay khắp thế giới', W / 2, 280, 44, '#ffef5c');
+      for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28 + sceneT * .3; stamp(ctx, COUNTRIES[i * 7], W / 2 + Math.cos(a) * 235, H * .47 + Math.sin(a) * 235, 56); } text(`${save.runs} chuyến bay`, W / 2, H * .47, 44, '#ffffff');
+      button(B.main(), 'BAY TIẾP', 54); soft({ ...B.second(), x: 275 }, 'Hộ chiếu');
+    },
+  },
+};
+
+// ---- Loop: fixed step, frame time clamped ---------------------------------------------
+function step() {
+  if (pressed('KeyM')) { setMuted(!muted); hit.delete('KeyM'); }
+  for (const q of queue.splice(0)) { q.s -= STEP; if (q.s <= 0) q.f(); else queue.push(q); }
+  scenes[scene].update(STEP); hit.clear(); tap = null;
+}
+let last, acc = 0, ALPHA = 1; // ALPHA: how far the frame is between the last two steps
+function tick() {
+  const now = clock.now();
+  acc += Math.min(now - last, 0.25); last = now; // a stall never fast-forwards the game
+  while (acc >= STEP) { step(); acc -= STEP; }
+  ALPHA = acc / STEP; // draw between steps, so the view never judders
+  drawFrame();
+}
+function drawFrame() { ctx.clearRect(0, 0, W, H); scenes[scene].draw(); }
+function frame() { requestAnimationFrame(frame); tick(); } // asked for first: one bad frame never stops the game
+// A headless browser on a time budget runs timers but almost no animation frames: a timer
+// ticks when no frame has come for 100 ms on a visible page; a hidden tab stays paused.
+function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
+
+// ---- What a check can read and drive (?manual=1 stops the loop; players never see it) ----
+window.game = {
+  get scene() { return scene; },
+  get state() { return state; },
+  press(code) { hit.add(code); },
+  tap(x, y) { tap = { x, y }; },
+  hold(code, on) { on ? down.add(code) : down.delete(code); },
+  get events() { return events; }, // the loop steps; a check empties it
+  step(n = 1, draw = true, alpha = 1) {
+    for (let i = 0; i < n; i++) step();
+    if (draw) { ALPHA = alpha; drawFrame(); }
+  },
+};
+
+load(); reset();
+scene = params.get('scene') || 'title';
+last = clock.now();
+if (params.get('manual') === '1') drawFrame();
+else { requestAnimationFrame(frame); setInterval(timer, 50); }
+</script>
+</body>
+</html>

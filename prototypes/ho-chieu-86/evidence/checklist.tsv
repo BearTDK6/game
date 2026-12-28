@@ -1,0 +1,20 @@
+L1	pass	evidence/c0.png	mỗi châu một bảng màu và công trình riêng, xem thêm c1 đến c4
+L2	pass	evidence/stamp.png	con dấu Myanmar đóng sau khi qua cổng
+L3	pass	evidence/play.png	3 làn, né, nhịp nhanh dần; màu và máy bay theo game 1
+L4	pass	evidence/c1.png	3D, camera cố định phía sau, màn hình dọc
+F1	pass	index.html:258	đổi làn, bay vọt, chúi thấp; đã thử bằng vuốt giả lập
+F2	pass	index.html:140	đoạn làm sẵn; lái tự động qua 86 nước không quệt lần nào
+F3	pass	evidence/over.png	bão bắt kịp sau lần quệt thứ hai
+F4	pass	evidence/results.png	đủ 86 dấu; mỗi châu một vật cản riêng ở c0 đến c4
+F5	pass	evidence/c2.png	xu dưới đầu hươu cao cổ, phải chúi để ăn
+F6	pass	evidence/passport.png	sổ hộ chiếu; tải lại trang vẫn còn dấu và kỷ lục
+F7	pass	index.html:420	tạm dừng, tắt tiếng, nút bay lại
+M1	pass	index.html:367	mũi tên chỉ sang bên trong 3 giây đầu
+M2	pass	evidence/play.png	vật thấp rồi vật cao, có chữ nhắc Vuốt xuống
+M3	pass	evidence/stamp.png	tên nước trên cổng, con dấu đóng xuống
+M4	pass	index.html:148	khoảng cách vật cản ngắn dần, tốc độ tăng
+C1	pass	index.html:224	15 giây đầu chỉ có đoạn dễ, đoạn khó từ giây 40
+C2	pass	index.html:303	quệt lần đầu chậm lại, lần hai khi bão còn gần là thua
+C3	pass	index.html:292	8 giây bay sạch thì bão lùi
+C4	pass	index.html:249	tốc độ tăng dần, mỗi châu một vật cản đặc biệt
+C5	pass	index.html:140	không có hàng nào chặn cả ba làn

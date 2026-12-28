@@ -1,0 +1,120 @@
+# The one-shot's small check (check-run/1).
+# Written by one-shot-check.sh --record: the results are /prototype's reading of
+# evidence/self-check.tsv; never edited by hand.
+kind: check-run/1
+engine: web
+browser: "HeadlessChrome/159.0.0.0"
+time: "2026-12-23 23:24:59"
+checks:
+  - id: boots
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: shot
+    result: pass
+    evidence:
+      - "evidence/play.png"
+  - id: outlines
+    result: pass
+    evidence:
+      - "evidence/figures.png"
+  - id: brief-words
+    result: pass
+    evidence:
+      - "evidence/brief-words.tsv"
+  - id: emoji
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: nearest-game
+    result: pass
+    evidence:
+      - "evidence/nearest-game.txt"
+brief_checklist:
+  - id: L1
+    result: pass
+    evidence: "evidence/win.png"
+    item: "Look: hoạt hình tươi sáng, biển xanh ngọc, đất liền bo tròn, mỗi châu một màu, máy bay cánh quạt mũm mĩm. Nước chưa có thì nhạt màu, có rồi thì rực lên. Mọi hình đều được vẽ, không dùng emoji hay hình tròn trơn."
+  - id: L2
+    result: pass
+    evidence: "evidence/play.png"
+    item: "Signature: bóng máy bay lướt trên mặt biển, cũng là thứ giúp canh điểm rơi *(guessed)*"
+  - id: L3
+    result: fail
+    why: missing
+    evidence: "countries.js"
+    item: "References: ảnh 86 bưu thiếp và 5 châu lục của bạn"
+  - id: L4
+    result: pass
+    evidence: "evidence/win.png"
+    item: "View: 2D · Camera: từ trên xuống, màn hình dọc, đi theo máy bay *(guessed)*"
+  - id: F1
+    result: pass
+    evidence: "evidence/play.png"
+    item: "Máy bay tự bay, chạm để thả dù, có bóng để canh"
+  - id: F2
+    result: pass
+    evidence: "index.html:151"
+    item: "86 nước, mỗi nước một bưu thiếp, nước đã có không ra lại"
+  - id: F3
+    result: pass
+    evidence: "evidence/album.png"
+    item: "Album chia theo 5 châu, hiện số tấm còn thiếu"
+  - id: F4
+    result: pass
+    evidence: "evidence/celebrate.png"
+    item: "Đổi đủ bộ lấy châu lục, có màn ăn mừng"
+  - id: F5
+    result: pass
+    evidence: "evidence/over.png"
+    item: "5 dù mỗi chuyến, chơi lại bằng một chạm"
+  - id: F6
+    result: pass
+    evidence: "index.html:112"
+    item: "Tự lưu tiến độ trên máy người chơi *(guessed)*"
+  - id: F7
+    result: pass
+    evidence: "evidence/results.png"
+    item: "Màn hình thắng khi đủ 5 châu"
+  - id: M1
+    result: pass
+    evidence: "evidence/play.png"
+    item: "*(guessed)* Máy bay đã bay sẵn, phía trước là một nước rất to với vòng nhắm nhấp nháy."
+  - id: M2
+    result: pass
+    evidence: "index.html:354"
+    item: "Chạm một cái, dù rơi trúng, bưu thiếp lật ra rồi bay vào album."
+  - id: M3
+    result: pass
+    evidence: "index.html:169"
+    item: "Vài nước sau nhỏ dần."
+  - id: M4
+    result: pass
+    evidence: "index.html:187"
+    item: "Lần trượt đầu tiên, dù rơi tõm xuống biển và mất một dù."
+  - id: M5
+    result: pass
+    evidence: "evidence/over.png"
+    item: "Hết dù thì hiện số bưu thiếp vừa kiếm được và châu lục gần đủ nhất."
+  - id: C1
+    result: pass
+    evidence: "index.html:199"
+    item: "Vài lần thả đầu rất dễ."
+  - id: C2
+    result: pass
+    evidence: "index.html:135"
+    item: "Sau đó có nước nhỏ, và máy bay nhanh dần theo số châu đã đổi."
+  - id: C3
+    result: pass
+    evidence: "evidence/over.png"
+    item: "Trượt thì mất một dù, hết 5 dù *(guessed)* là hết chuyến."
+  - id: C4
+    result: pass
+    evidence: "index.html:138"
+    item: "Bưu thiếp đã kiếm luôn được giữ."
+measures:
+  - id: step-time
+    value: 0.700
+    unit: ms
+    by: browser
+    detail: "mean 0.011 ms, slowest 0.700 ms, 230 steps"

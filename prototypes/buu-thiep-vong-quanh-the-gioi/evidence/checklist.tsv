@@ -1,0 +1,20 @@
+L1	pass	evidence/win.png	biển xanh ngọc, đảo nhạt rồi rực màu, máy bay cánh quạt; mọi hình đều vẽ
+L2	pass	evidence/play.png	bóng máy bay nằm trên đảo, sẫm lại khi trúng
+L3	missing	countries.js	chưa có ảnh thật trong repo; đang dùng bưu thiếp vẽ tạm
+L4	pass	evidence/win.png	2D từ trên xuống, màn hình dọc, theo máy bay
+F1	pass	evidence/play.png	máy bay, bóng, dù
+F2	pass	index.html:151	86 nước; chỉ chọn nước chưa có
+F3	pass	evidence/album.png	Còn thiếu 5 tấm, chuyển trang theo châu
+F4	pass	evidence/celebrate.png	đổi châu và ăn mừng
+F5	pass	evidence/over.png	hết 5 dù, nút bay chuyến nữa
+F6	pass	index.html:112	lưu localStorage; lượt kiểm tra thấy khoá lưu
+F7	pass	evidence/results.png	màn thắng sau tấm thứ 86, chạy từ bản nháp có sẵn 85 tấm
+M1	pass	evidence/play.png	Úc rất to với vòng nhắm
+M2	pass	index.html:354	thẻ lật ra rồi bay về nút album; win.png chụp lúc thẻ hiện
+M3	pass	index.html:169	ba nước đầu to nhất và được phóng to, sau đó cỡ thật
+M4	pass	index.html:187	trượt thì toé nước, bớt một dù
+M5	pass	evidence/over.png	+1 bưu thiếp, Châu Đại Dương còn 4 tấm
+C1	pass	index.html:199	nước đầu bay chậm, ba nước đầu to
+C2	pass	index.html:135	cộng tốc độ theo số châu đã đổi; nước cỡ 1 nhỏ nhất
+C3	pass	evidence/over.png	hết 5 dù là hết chuyến
+C4	pass	index.html:138	chuyến mới không xoá bưu thiếp

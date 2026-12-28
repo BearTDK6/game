@@ -1,0 +1,119 @@
+# The one-shot's small check (check-run/1).
+# Written by one-shot-check.sh --record: the results are /prototype's reading of
+# evidence/self-check.tsv; never edited by hand.
+kind: check-run/1
+engine: web
+browser: "HeadlessChrome/159.0.0.0"
+time: "2026-12-28 10:58:06"
+checks:
+  - id: boots
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: shot
+    result: pass
+    evidence:
+      - "evidence/play.png"
+  - id: outlines
+    result: pass
+    evidence:
+      - "evidence/figures.png"
+  - id: brief-words
+    result: pass
+    evidence:
+      - "evidence/brief-words.tsv"
+  - id: emoji
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: nearest-game
+    result: pass
+    evidence:
+      - "evidence/nearest-game.txt"
+brief_checklist:
+  - id: L1
+    result: pass
+    evidence: "evidence/c0.png"
+    item: "Look: 3D hoạt hình tươi sáng, khối tròn mũm mĩm, máy bay đỏ vàng như game 1. Mỗi châu một màu đất, màu trời và công trình riêng. Mọi hình đều được dựng, không emoji, không khối trơn."
+  - id: L2
+    result: pass
+    evidence: "evidence/stamp.png"
+    item: "Signature: cổng biên giới có tên nước, bay qua thì con dấu đóng \"cộp\" lên màn hình *(guessed)*"
+  - id: L3
+    result: pass
+    evidence: "evidence/play.png"
+    item: "References: Subway Surfers (3 làn, vuốt để né, nhịp nhanh dần); game 1 (màu sắc, máy bay)"
+  - id: L4
+    result: pass
+    evidence: "evidence/c1.png"
+    item: "View: 3D · Camera: cố định phía sau, hơi cao hơn máy bay, màn hình dọc"
+  - id: F1
+    result: pass
+    evidence: "index.html:258"
+    item: "Máy bay 3 làn: đổi làn, bay vọt, chúi thấp"
+  - id: F2
+    result: pass
+    evidence: "index.html:140"
+    item: "Đường bay ghép từ các đoạn làm sẵn, luôn có lối qua"
+  - id: F3
+    result: pass
+    evidence: "evidence/over.png"
+    item: "Bão đuổi theo, quệt lần hai là thua"
+  - id: F4
+    result: pass
+    evidence: "evidence/results.png"
+    item: "86 nước với cổng biên giới và con dấu, 5 châu có cảnh và vật cản riêng"
+  - id: F5
+    result: pass
+    evidence: "evidence/c2.png"
+    item: "Xu trên đường khó để cộng điểm *(guessed)*"
+  - id: F6
+    result: pass
+    evidence: "evidence/passport.png"
+    item: "Sổ hộ chiếu lưu dấu và kỷ lục trên máy người chơi"
+  - id: F7
+    result: pass
+    evidence: "index.html:420"
+    item: "Tạm dừng, tắt tiếng, chơi lại bằng một chạm"
+  - id: M1
+    result: pass
+    evidence: "index.html:367"
+    item: "*(guessed)* Máy bay đã bay sẵn trên đường trống, mũi tên chỉ vuốt sang bên để ăn hàng xu."
+  - id: M2
+    result: pass
+    evidence: "evidence/play.png"
+    item: "Tiếp theo là một vật thấp cần bay vọt và một vật cao cần chúi xuống."
+  - id: M3
+    result: pass
+    evidence: "evidence/stamp.png"
+    item: "Bay qua cổng đầu tiên, tên nước hiện ra và con dấu đầu tiên đóng xuống."
+  - id: M4
+    result: pass
+    evidence: "index.html:148"
+    item: "Vài nước sau thì tốc độ tăng, vật cản dày hơn."
+  - id: C1
+    result: pass
+    evidence: "index.html:224"
+    item: "Khoảng 15 giây đầu an toàn, vật cản khó thật từ khoảng giây 40 *(guessed)*."
+  - id: C2
+    result: pass
+    evidence: "index.html:303"
+    item: "Quệt lần đầu thì máy bay chậm lại và bão đuổi sát, quệt thêm lần nữa khi bão còn ở gần là thua."
+  - id: C3
+    result: pass
+    evidence: "index.html:292"
+    item: "Bay sạch khoảng 8 giây *(guessed)* thì bão lùi."
+  - id: C4
+    result: pass
+    evidence: "index.html:249"
+    item: "Tốc độ tăng dần, mỗi châu thêm một loại vật cản."
+  - id: C5
+    result: pass
+    evidence: "index.html:140"
+    item: "Luôn có ít nhất một đường né được."
+measures:
+  - id: step-time
+    value: 1.600
+    unit: ms
+    by: browser
+    detail: "mean 0.026 ms, slowest 1.600 ms, 340 steps"

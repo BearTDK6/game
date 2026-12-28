@@ -1,0 +1,37 @@
+time	2026-12-23 23:24:59
+keep	lines	0	pinned	0
+checklist	L1	unlisted	-	Look: hoạt hình tươi sáng, biển xanh ngọc, đất liền bo tròn, mỗi châu một màu, máy bay cánh quạt mũm mĩm. Nước chưa có thì nhạt màu, có rồi thì rực lên. Mọi hình đều được vẽ, không dùng emoji hay hình tròn trơn.	
+checklist	L2	unlisted	-	Signature: bóng máy bay lướt trên mặt biển, cũng là thứ giúp canh điểm rơi *(guessed)*	
+checklist	L3	unlisted	-	References: ảnh 86 bưu thiếp và 5 châu lục của bạn	
+checklist	L4	unlisted	-	View: 2D · Camera: từ trên xuống, màn hình dọc, đi theo máy bay *(guessed)*	
+checklist	F1	unlisted	-	Máy bay tự bay, chạm để thả dù, có bóng để canh	
+checklist	F2	unlisted	-	86 nước, mỗi nước một bưu thiếp, nước đã có không ra lại	
+checklist	F3	unlisted	-	Album chia theo 5 châu, hiện số tấm còn thiếu	
+checklist	F4	unlisted	-	Đổi đủ bộ lấy châu lục, có màn ăn mừng	
+checklist	F5	unlisted	-	5 dù mỗi chuyến, chơi lại bằng một chạm	
+checklist	F6	unlisted	-	Tự lưu tiến độ trên máy người chơi *(guessed)*	
+checklist	F7	unlisted	-	Màn hình thắng khi đủ 5 châu	
+checklist	M1	unlisted	-	*(guessed)* Máy bay đã bay sẵn, phía trước là một nước rất to với vòng nhắm nhấp nháy.	
+checklist	M2	unlisted	-	Chạm một cái, dù rơi trúng, bưu thiếp lật ra rồi bay vào album.	
+checklist	M3	unlisted	-	Vài nước sau nhỏ dần.	
+checklist	M4	unlisted	-	Lần trượt đầu tiên, dù rơi tõm xuống biển và mất một dù.	
+checklist	M5	unlisted	-	Hết dù thì hiện số bưu thiếp vừa kiếm được và châu lục gần đủ nhất.	
+checklist	C1	unlisted	-	Vài lần thả đầu rất dễ.	
+checklist	C2	unlisted	-	Sau đó có nước nhỏ, và máy bay nhanh dần theo số châu đã đổi.	
+checklist	C3	unlisted	-	Trượt thì mất một dù, hết 5 dù *(guessed)* là hết chuyến.	
+checklist	C4	unlisted	-	Bưu thiếp đã kiếm luôn được giữ.	
+browser	HeadlessChrome/159.0.0.0
+scene	play	0	title
+saved	play	0	localstorage	buu-thiep-vong-quanh-the-gioi
+scene	play	1	play
+digits	log	800 26px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif	proportional	4.659
+measure	step-time	play	0.011	0.700	230
+lane	play	stop	3.8	70
+uncaught	play	0
+text	play	canvas	700,537,717,551	19.5	11.82	inside	Úc
+text	play	canvas	785,30,818,43	19.5	11.95	inside	0/86
+text	play	canvas	571,76,709,90	19.5	11.83	inside	Châu Đại Dương 0/5
+text	play	canvas	541,641,737,670	41.9	10.11	inside	CHẠM NGAY!
+screen	play	drawn
+shot	play	prototypes/buu-thiep-vong-quanh-the-gioi/evidence/play.png
+responds	changed	136

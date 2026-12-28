@@ -1,0 +1,172 @@
+<!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- The menu for the three games: a phone home screen on a phone, a desktop with a dock on a computer. -->
+<!-- Each game runs in a frame. Going home pauses it; its progress is read from this browser's storage. -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#49b9c4">
+<meta name="mobile-web-app-capable" content="yes">
+<title>86 Nước</title>
+<style>
+  :root { --ink: #14304d; --dim: #3f5a72; --glass: rgba(255,255,255,.62); --edge: rgba(255,255,255,.6); --track: rgba(20,48,77,.16); --bar: rgba(255,255,255,.5); --win: #eef2f5;
+    --sky1: #49b9c4; --sky2: #fff0cf; --w1: #7ed957; --w2: #ffd23f; --w3: #ff9f43; --w4: #ff6b7a; --w5: #8a55d6; --sun: #fffbe8; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #f3f7fb; --dim: #c0cedb; --glass: rgba(24,32,54,.66); --edge: rgba(255,255,255,.16); --track: rgba(255,255,255,.2); --bar: rgba(16,22,40,.55); --win: #232c40;
+    --sky1: #101a3c; --sky2: #46407c; --w1: #2e7d5b; --w2: #a37b28; --w3: #a8592a; --w4: #96354f; --w5: #42296f; --sun: #f4edd2; } }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  body { font: 500 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--sky1); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
+  :focus-visible { outline: 3px solid #1769e0; outline-offset: 3px; border-radius: 12px; }
+  #wall { position: fixed; inset: 0; width: 100%; height: 100%; }
+  .glass { background: var(--glass); -webkit-backdrop-filter: blur(26px) saturate(1.5); backdrop-filter: blur(26px) saturate(1.5); border: 1px solid var(--edge); }
+
+  /* the desktop's top bar: hidden on a phone, which has its own */
+  #bar { display: none; }
+  #home { position: fixed; inset: 0; padding: calc(env(safe-area-inset-top) + 22px) 20px 0; transition: transform .42s cubic-bezier(.2,.8,.2,1), filter .42s; }
+  #widgets { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; max-width: 390px; margin: 0 auto; }
+  .widget { border-radius: 24px; padding: 16px; box-shadow: 0 8px 24px rgba(10,30,60,.14); }
+  #day { aspect-ratio: 1; display: flex; flex-direction: column; }
+  #day b { font-size: 15px; color: #c22b3f; } #day strong { font-size: 68px; line-height: 1.05; font-weight: 300; letter-spacing: -.03em; } #day span { margin-top: auto; color: var(--dim); }
+  @media (prefers-color-scheme: dark) { #day b { color: #ff9aa5; } }
+  #sum { aspect-ratio: 1; position: relative; display: grid; place-items: center; text-align: center; }
+  #sum svg { position: absolute; inset: 14px; width: calc(100% - 28px); height: calc(100% - 28px); transform: rotate(-90deg); } #sum strong { display: block; font-size: 34px; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums; } #sum span { font-size: 13px; color: var(--dim); }
+  #list { grid-column: 1 / -1; padding: 6px 16px; }
+  .row { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; width: 100%; padding: 12px 0; text-align: left; } .row + .row { border-top: 1px solid var(--track); }
+  .row b { font-weight: 650; } .row i { font-style: normal; color: var(--dim); font-variant-numeric: tabular-nums; } .track { grid-column: 1 / -1; height: 7px; border-radius: 4px; background: var(--track); overflow: hidden; } .track u { display: block; height: 100%; border-radius: 4px; }
+  #dock { position: fixed; left: 14px; right: 14px; bottom: calc(env(safe-area-inset-bottom) + 14px); max-width: 420px; margin: 0 auto; display: flex; justify-content: space-around; padding: 16px 8px 11px; border-radius: 34px; z-index: 5; transition: transform .42s cubic-bezier(.2,.8,.2,1), opacity .3s; }
+  .app { position: relative; display: flex; flex-direction: column; align-items: center; gap: 7px; width: 100px; }
+  .app img { display: block; width: 74px; height: 74px; border-radius: 17px; box-shadow: 0 4px 12px rgba(10,30,60,.28); transition: transform .16s, filter .16s; -webkit-user-drag: none; }
+  .app:active img { transform: scale(.92); filter: brightness(.82); } .app span { font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .app::after { content: ''; width: 5px; height: 5px; margin-top: -3px; border-radius: 50%; background: var(--ink); opacity: 0; } .app.on::after { opacity: .8; }
+
+  /* a running game: full screen on a phone */
+  .win { position: fixed; inset: 0; display: flex; flex-direction: column; background: #0d1626; overflow: hidden; z-index: 20; will-change: transform; transition: transform .42s cubic-bezier(.2,.85,.25,1), opacity .3s, border-radius .42s, visibility 0s; }
+  .win.off { opacity: 0; border-radius: 80px; pointer-events: none; visibility: hidden; transition: transform .38s cubic-bezier(.4,0,.2,1), opacity .22s .14s, border-radius .38s, visibility 0s .38s; }
+  .win iframe { flex: 1; width: 100%; border: 0; display: block; background: #0d1626; } .title { display: none; }
+  .homebar { flex: none; height: calc(30px + env(safe-area-inset-bottom)); width: 100%; background: #0d1626; display: grid; place-items: start center; padding-top: 12px; touch-action: none; border-radius: 0; }
+  .homebar::after { content: ''; width: 138px; height: 5px; border-radius: 3px; background: #fff; }
+  #tip { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 42px); transform: translate(-50%, 20px); padding: 11px 18px; border-radius: 22px; background: #fff; color: #14304d; font-weight: 600; white-space: nowrap; opacity: 0; pointer-events: none; z-index: 60; transition: .3s; box-shadow: 0 6px 20px rgba(0,0,0,.35); } #tip.show { opacity: 1; transform: translate(-50%, 0); }
+  body.phone.busy #home { transform: scale(.92); filter: blur(6px); } body.phone.busy #dock { transform: translateY(30px); opacity: 0; pointer-events: none; }
+  body.phone.land #home { padding-top: 12px; } body.phone.land #widgets { grid-template-columns: 124px 124px minmax(0, 1fr); max-width: 760px; } body.phone.land #list { grid-column: auto; padding: 0 14px; } body.phone.land .row { padding: 7px 0; gap: 4px 10px; font-size: 13px; } body.phone.land #day strong { font-size: 44px; } body.phone.land #sum strong { font-size: 24px; } body.phone.land #sum span { font-size: 11px; } body.phone.land .widget { padding: 12px; } body.phone.land #day, body.phone.land #sum { height: 130px; aspect-ratio: auto; } body.phone.land #day span { font-size: 12px; white-space: nowrap; } body.phone.land #sum svg { inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); } body.phone.land #sum strong { font-size: 22px; } body.phone.land #sum span { font-size: 9.5px; }
+  @media (max-width: 374px), (max-height: 640px) and (orientation: portrait) { body.phone #home { padding: calc(env(safe-area-inset-top) + 14px) 14px 0; } body.phone #widgets { gap: 12px; } body.phone #day, body.phone #sum { aspect-ratio: auto; height: 132px; } body.phone .widget { padding: 12px 14px; } body.phone #day strong { font-size: 48px; } body.phone #sum strong { font-size: 25px; } body.phone #sum span { font-size: 10.5px; } body.phone #list { padding: 2px 14px; } body.phone .row { padding: 9px 0; font-size: 13px; } body.phone .app { width: 88px; } body.phone .app img { width: 64px; height: 64px; } body.phone .app span { font-size: 12px; } }
+
+  /* a computer: top bar, dock, windows */
+  .mac #bar { position: fixed; inset: 0 0 auto; height: 30px; display: flex; align-items: center; gap: 20px; padding: 0 16px; background: var(--bar); -webkit-backdrop-filter: blur(24px) saturate(1.5); backdrop-filter: blur(24px) saturate(1.5); font-size: 14px; z-index: 50; } #bar b { font-weight: 700; } #bar time { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .mac #home { inset: 30px auto auto 0; width: 372px; padding: 22px 0 0 22px; }
+  .mac #dock { left: 50%; right: auto; bottom: 10px; transform: translateX(-50%); gap: 12px; padding: 9px 12px 5px; border-radius: 24px; align-items: flex-end; z-index: 40; }
+  .mac .app { width: auto; gap: 5px; } .mac .app img { width: var(--s, 62px); height: var(--s, 62px); border-radius: 23%; transition: width .12s ease-out, height .12s ease-out; }
+  .mac .app span { position: absolute; bottom: calc(100% + 12px); padding: 5px 12px; border-radius: 8px; background: var(--win); color: var(--ink); box-shadow: 0 3px 12px rgba(10,30,60,.3); opacity: 0; pointer-events: none; } .mac .app:hover span, .mac .app:focus-visible span { opacity: 1; } .mac .app::after { margin-top: 0; }
+  .mac .app.jump img { animation: jump .55s ease-out 2; } @keyframes jump { 40% { transform: translateY(-26px); } 80% { transform: none; } }
+  .mac .win { inset: auto; border-radius: 12px; box-shadow: 0 24px 70px rgba(8,16,40,.5), 0 0 0 1px rgba(8,16,40,.28); background: var(--win); } .mac .win.off { border-radius: 40px; }
+  .mac .title { flex: none; height: 38px; display: flex; align-items: center; gap: 8px; padding: 0 13px; font-weight: 650; cursor: default; touch-action: none; } .title em { flex: 1; text-align: center; font-style: normal; padding-right: 52px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .title button { width: 14px; height: 14px; border-radius: 50%; position: relative; } .title button::before { content: ''; position: absolute; inset: -7px -4px; } .title .x { background: #ff5f57; } .title .m { background: #febc2e; } .title .z { background: #28c840; } .title:hover button::after { content: attr(data-s); position: absolute; inset: 0; font: 800 11px/13px system-ui; color: rgba(0,0,0,.65); }
+  .mac .win:not(.top) .title { color: var(--dim); } .mac .win:not(.top) .title button { background: #a9b4be; } .mac .homebar { display: none; } .mac.drag iframe { pointer-events: none; } .mac.drag .win { transition: none; }
+  @media (prefers-reduced-motion: reduce) { * { transition-duration: .01s !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<svg id="wall" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky1)"/><stop offset=".72" stop-color="var(--sky2)"/></linearGradient></defs>
+  <rect width="1200" height="900" fill="url(#sky)"/><circle cx="690" cy="470" r="78" fill="var(--sun)" opacity=".9"/>
+  <path d="M0 560C180 470 330 480 520 550S900 650 1200 500V900H0Z" fill="var(--w1)"/><path d="M0 650C220 560 420 700 640 640S1010 540 1200 620V900H0Z" fill="var(--w2)"/>
+  <path d="M0 690C160 740 340 640 560 710S960 780 1200 680V900H0Z" fill="var(--w3)"/><path d="M0 790C240 700 440 800 660 770S1040 710 1200 780V900H0Z" fill="var(--w4)"/><path d="M0 830C200 870 420 790 640 840S1000 860 1200 820V900H0Z" fill="var(--w5)"/>
+</svg>
+<header id="bar"><b id="front">86 Nước</b><time id="clock"></time></header>
+<main id="home">
+  <div id="widgets">
+    <div class="widget glass" id="day"><b></b><strong></strong><span></span></div>
+    <div class="widget glass" id="sum"><svg viewBox="0 0 100 100" aria-hidden="true"></svg><div><strong></strong><span></span></div></div>
+    <div class="widget glass" id="list"></div>
+  </div>
+</main>
+<nav id="dock" class="glass" aria-label="Chọn game"></nav>
+<div id="tip" role="status">Chạm hoặc vuốt thanh trắng để về menu</div>
+<script>
+'use strict';
+// path, storage key and the field that holds the collection: they match each game's index.html
+const GAMES = [
+  { id: 'g1', name: 'Bưu Thiếp', full: 'Bưu Thiếp Vòng Quanh Thế Giới', path: '../buu-thiep-vong-quanh-the-gioi/index.html', key: 'buu-thiep-vong-quanh-the-gioi-v3', field: 'cards', unit: 'bưu thiếp', color: '#e8485a' },
+  { id: 'g2', name: 'Hộ Chiếu 86', full: 'Hộ Chiếu 86', path: '../ho-chieu-86/index.html', key: 'ho-chieu-86-v2', field: 'stamps', unit: 'con dấu', color: '#2474e5' },
+  { id: 'g3', name: 'Đào Báu Vật', full: 'Đào Báu Vật 86', path: '../dao-bau-vat-86/index.html', key: 'dao-bau-vat-86-v1', field: 'cards', unit: 'báu vật', color: '#e39a12' },
+];
+const TOTAL = 86, $ = s => document.querySelector(s), num = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '.');
+const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } };
+const mac = () => document.body.classList.contains('mac');
+let front = null, z = 20;
+
+for (const g of GAMES) {
+  g.icon = document.createElement('button'); g.icon.className = 'app'; g.icon.setAttribute('aria-label', 'Mở ' + g.full); g.icon.innerHTML = `<img src="assets/icon-${g.id}.png" alt="" draggable="false"><span>${g.name}</span>`;
+  g.icon.onclick = () => open(g); $('#dock').append(g.icon);
+  g.row = document.createElement('button'); g.row.className = 'row'; g.row.onclick = () => open(g); $('#list').append(g.row);
+}
+function progress() { // what each game saved, read again every time home shows
+  let sum = 0, rings = '';
+  GAMES.forEach((g, i) => {
+    const d = read(g.key)[g.field], n = Math.min(TOTAL, Array.isArray(d) ? new Set(d).size : 0), w = read('bay-86-vi-thu-' + g.id), pts = (w.earned | 0) + (w.test | 0) - (Array.isArray(w.claims) ? w.claims.reduce((a, c) => a + (c.cost | 0), 0) : 0);
+    sum += n; g.row.innerHTML = `<b>${g.name}</b><i>${n}/${TOTAL} ${g.unit} · ${num(pts)} điểm</i><span class="track"><u style="width:${n / TOTAL * 100}%;background:${g.color}"></u></span>`;
+    const r = 46 - i * 8, c = 2 * Math.PI * r; rings += `<circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--track)" stroke-width="6"/>` + (n ? `<circle cx="50" cy="50" r="${r}" fill="none" stroke="${g.color}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${n / TOTAL * c} ${c}"/>` : '');
+  });
+  $('#sum svg').innerHTML = rings; $('#sum strong').textContent = sum; $('#sum span').textContent = 'trên ' + TOTAL * GAMES.length;
+}
+function time() {
+  const d = new Date(), day = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'][d.getDay()], hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  $('#day b').textContent = day; $('#day strong').textContent = d.getDate(); $('#day span').textContent = `Tháng ${d.getMonth() + 1}, ${d.getFullYear()}`; $('#clock').textContent = `${day}, ${d.getDate()} tháng ${d.getMonth() + 1}   ${hm}`;
+}
+
+// ---- Games: opened once, then kept, so a paused run is still there --------------------------
+const pause = g => g.win && g.frame.contentWindow.postMessage('menu-pause', '*');
+function place(g) { // a window on a computer, the whole screen on a phone
+  const s = g.win.style; if (!mac()) { s.left = s.top = s.width = s.height = ''; return; }
+  const max = innerHeight - 30 - 92, h = g.big ? innerHeight - 30 : Math.min(max - 16, 900), w = g.big ? innerWidth : Math.min(innerWidth - 40, Math.round((h - 38) * .5625));
+  s.width = w + 'px'; s.height = h + 'px'; const i = GAMES.indexOf(g);
+  g.x = g.big ? 0 : Math.max(8, Math.min(innerWidth - w - 8, g.x0 ?? (innerWidth - w) / 2 + (innerWidth > 1000 ? 140 : 0) + (i - 1) * 44)); g.y = g.big ? 30 : Math.max(30, Math.min(innerHeight - 70, g.y0 ?? 38 + i * 6)); s.left = g.x + 'px'; s.top = g.y + 'px';
+}
+function shrink(g) { // the transform that lays the window over its icon
+  const a = g.icon.querySelector('img').getBoundingClientRect(), m = mac(), w = m ? g.win.offsetWidth : innerWidth, h = m ? g.win.offsetHeight : innerHeight, x = m ? g.x : 0, y = m ? g.y : 0;
+  return `translate(${a.left + a.width / 2 - x - w / 2}px, ${a.top + a.height / 2 - y - h / 2}px) scale(${a.width / w}, ${a.height / h})`;
+}
+function make(g) {
+  const w = g.win = document.createElement('section'); w.className = 'win off'; w.setAttribute('aria-label', g.full);
+  w.innerHTML = `<div class="title"><button class="x" data-s="×" aria-label="Đóng"></button><button class="m" data-s="−" aria-label="Thu nhỏ"></button><button class="z" data-s="+" aria-label="Phóng to"></button><em>${g.full}</em></div><iframe title="${g.full}" allow="autoplay" src="${g.path}"></iframe><button class="homebar" aria-label="Về menu"></button>`;
+  g.frame = w.querySelector('iframe'); g.frame.onload = () => { if (front === g) g.frame.focus(); };
+  w.querySelector('.x').onclick = () => close(g); w.querySelector('.m').onclick = () => hide(g); w.querySelector('.z').onclick = () => { g.big = !g.big; place(g); };
+  const bar = w.querySelector('.homebar'); bar.onclick = home; let y0 = 0; bar.onpointerdown = e => { y0 = e.clientY; bar.setPointerCapture(e.pointerId); }; bar.onpointerup = e => { if (y0 - e.clientY > 12) home(); };
+  const t = w.querySelector('.title'); t.ondblclick = e => { if (!e.target.closest('button')) w.querySelector('.z').click(); };
+  t.onpointerdown = e => { if (e.target.closest('button') || e.button) return; focus(g); if (g.big) return; const dx = e.clientX - g.x, dy = e.clientY - g.y; t.setPointerCapture(e.pointerId); document.body.classList.add('drag'); t.onpointermove = e => { g.x0 = e.clientX - dx; g.y0 = e.clientY - dy; place(g); }; };
+  t.onpointerup = t.onpointercancel = () => { t.onpointermove = null; document.body.classList.remove('drag'); };
+  document.body.append(w); place(g); w.style.transform = shrink(g); w.offsetWidth; // laid over the icon before it grows
+}
+function focus(g) { // one game plays at a time
+  if (front && front !== g) pause(front);
+  front = g; for (const o of GAMES) o.win?.classList.toggle('top', o === g); if (g) g.win.style.zIndex = Math.min(39, ++z); if (z >= 38) { z = 20; for (const o of GAMES) if (o.win) o.win.style.zIndex = o === g ? 21 : 20; z = 21; }
+  document.body.classList.toggle('busy', !!g); $('#front').textContent = g ? g.full : '86 Nước';
+}
+function open(g) {
+  if (mac() && front === g) { hide(g); return; } // the dock icon of the front window puts it away
+  if (!g.win) { make(g); if (mac()) { g.icon.classList.add('jump'); setTimeout(() => g.icon.classList.remove('jump'), 1100); } } else if (!mac() || g.win.classList.contains('off')) place(g);
+  focus(g); g.icon.classList.add('on'); g.win.classList.remove('off'); g.win.style.transform = 'none'; g.frame.focus();
+  if (!mac()) { if (history.state?.app !== g.id) history.pushState({ app: g.id }, ''); try { if (!localStorage.getItem('menu-86-tip')) { localStorage.setItem('menu-86-tip', '1'); $('#tip').classList.add('show'); setTimeout(() => $('#tip').classList.remove('show'), 3800); } } catch (e) { /* private window */ } }
+}
+function hide(g) {
+  pause(g); g.win.style.transform = shrink(g); g.win.classList.add('off'); $('#tip').classList.remove('show'); g.icon.focus({ preventScroll: true }); g.icon.blur(); progress();
+  if (front === g) { front = null; const rest = GAMES.filter(o => o.win && !o.win.classList.contains('off')).sort((a, b) => b.win.style.zIndex - a.win.style.zIndex)[0]; focus(mac() && rest || null); }
+}
+function close(g) { hide(g); const w = g.win; g.win = g.frame = null; g.big = false; g.x0 = g.y0 = undefined; g.icon.classList.remove('on'); setTimeout(() => w.remove(), 420); }
+function home() { if (!front) return; if (history.state?.app) history.back(); else hide(front); }
+addEventListener('popstate', () => { if (!mac() && front) hide(front); }); // the phone's Back goes home first
+addEventListener('blur', () => setTimeout(() => { const g = GAMES.find(g => g.frame && g.frame === document.activeElement); if (g && g !== front && !g.win.classList.contains('off')) focus(g); })); // a click inside another window
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (front) pause(front); } else { time(); progress(); } });
+
+// ---- The dock grows under the pointer --------------------------------------------------------
+$('#dock').addEventListener('pointermove', e => { if (!mac() || e.pointerType === 'touch') return; for (const g of GAMES) { const b = g.icon.getBoundingClientRect(), d = Math.abs(e.clientX - b.left - b.width / 2); g.icon.style.setProperty('--s', 62 + 28 * Math.max(0, 1 - d / 130) + 'px'); } });
+$('#dock').addEventListener('pointerleave', () => GAMES.forEach(g => g.icon.style.removeProperty('--s')));
+function layout() {
+  const m = innerWidth >= 760 && innerHeight >= 560, c = document.body.classList; c.toggle('mac', m); c.toggle('phone', !m); c.toggle('land', !m && innerWidth > innerHeight);
+  for (const g of GAMES) if (g.win) { place(g); g.win.style.transform = g.win.classList.contains('off') ? shrink(g) : 'none'; }
+}
+addEventListener('resize', layout); layout(); time(); progress(); setInterval(() => { time(); if (!front) progress(); }, 5000);
+</script>
+</body>
+</html>

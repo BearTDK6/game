@@ -1,0 +1,579 @@
+<!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: Chỉ canh và chạm thì có đủ vui để muốn bay thêm chuyến nữa không? -->
+<!-- Date: 2026-12-23 -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Bưu Thiếp Vòng Quanh Thế Giới</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1f9fb0; overflow: hidden; overscroll-behavior: none; }
+  body { font-variant-numeric: tabular-nums; }
+  canvas { display: block; margin: 0 auto; touch-action: none; }
+  html { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: none; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script src="config.js"></script>
+<script src="countries.js"></script>
+<script src="art.js"></script>
+<script src="rewards.js"></script>
+<script>
+'use strict';
+// The one-shot's starter: only what the checks read. Keep the fixed step, the clock hook,
+// window.game and the play and figures scenes. Everything else is the game's own: replace
+// what is marked "the game", and draw every figure in the brief's look, in 2D or with three.js.
+
+// ---- Built to be checked ----------------------------------------------------------------
+const params = new URLSearchParams(location.search);
+const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value }); // live: tune.speed is CONFIG.speed.value
+const STEP = 1 / 60;            // simulation step in seconds; motion is per second, never per frame
+const W = 720; let H = 1280;     // portrait; fit() makes H taller on a tall phone
+const PIXEL = false;            // pixel looks: whole-number scale, no smoothing
+const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const TITLE = 'Bưu Thiếp Vòng Quanh Thế Giới';
+const CONTROLS = 'Chạm để thả dù (máy tính: phím cách)';
+const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 }; // a check may inject one
+const CHEAP = params.get('render') === 'cheap'; // a headless shot or check: 3D draws cheap; players never see it
+let seed;
+function rng() { // mulberry32; every gameplay random call reads this, never Math.random
+  seed = (seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), seed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const events = []; // window.game.events: anything the game wants a run to see
+
+// ---- Screen ---------------------------------------------------------------------------
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+function fit() { // fills the window at any size and pixel ratio
+  H = innerHeight / innerWidth > 1.6 ? clamp(Math.round(W * innerHeight / innerWidth), 1180, 1600) : 1280;
+  const k = Math.min(innerWidth / W, innerHeight / H);
+  const s = PIXEL ? Math.max(1, Math.floor(k)) : k;
+  const r = PIXEL ? 1 : s * (devicePixelRatio || 1);
+  canvas.width = Math.round(W * r); canvas.height = Math.round(H * r);
+  canvas.style.width = Math.round(W * s) + 'px'; canvas.style.height = Math.round(H * s) + 'px';
+  canvas.style.marginTop = Math.max(0, Math.floor((innerHeight - H * s) / 2)) + 'px';
+  canvas.style.imageRendering = PIXEL ? 'pixelated' : 'auto';
+  ctx.setTransform(r, 0, 0, r, 0, 0); ctx.imageSmoothingEnabled = !PIXEL;
+}
+addEventListener('resize', fit); fit();
+function clear(c) { ctx.fillStyle = c; ctx.fillRect(0, 0, W, H); }
+function text(s, x, y, size, c, align = 'center') {
+  ctx.fillStyle = c; ctx.font = `800 ${size}px ${FONT}`; ctx.textAlign = align;
+  ctx.textBaseline = 'middle'; ctx.fillText(s, x, y);
+}
+
+// ---- Input: keys by position (event.code), OS key repeat ignored ------------------------
+const down = new Set(), hit = new Set();
+const pressed = code => hit.has(code); // true for one step after the key goes down
+addEventListener('keydown', e => {
+  startAudio();
+  if (!e.repeat) { down.add(e.code); hit.add(e.code); }
+  if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+});
+addEventListener('keyup', e => down.delete(e.code));
+addEventListener('pointerdown', e => {
+  startAudio(); const b = canvas.getBoundingClientRect();
+  tap = { x: (e.clientX - b.left) / b.width * W, y: (e.clientY - b.top) / b.height * H };
+});
+addEventListener('pointerup', () => startAudio()); // some phones allow sound only here
+let tap = null; // this step's touch or click, in logical px
+const inBox = b => tap && tap.x >= b.x && tap.x <= b.x + b.w && tap.y >= b.y && tap.y <= b.y + b.h;
+const go = () => pressed('Space') || pressed('Enter');
+addEventListener('blur', () => down.clear());
+
+// ---- Audio: started on first input, mute on M --------------------------------------------
+let audio = null, muted = false;
+function startAudio() {
+  if (!audio) {
+    const ac = window.GAME_AUDIO || new (window.AudioContext || window.webkitAudioContext)(); // a check may inject one
+    const out = ac.createGain(); out.gain.value = muted ? 0 : tune.volume;
+    out.connect(ac.destination); audio = { ac, out };
+  }
+  if (audio.ac.state === 'suspended') audio.ac.resume();
+}
+function setMuted(m) { muted = m; if (audio) audio.out.gain.value = m ? 0 : tune.volume; }
+addEventListener('tune', () => setMuted(muted)); // the tweak panel (an add-on), when added, moved a value: the volume follows
+function tone(freq, dur, type = 'square', vol = 0.3) {
+  if (!audio || muted) return;
+  const t = audio.ac.currentTime, o = audio.ac.createOscillator(), g = audio.ac.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(audio.out); o.start(t); o.stop(t + dur);
+}
+
+// ---- Progress, kept on this device ------------------------------------------------------
+// A prize needs all of this on a server: a save on the player's own machine can be edited.
+const KEY = 'buu-thiep-vong-quanh-the-gioi-v3', GAME_ID = 'g1'; // v3: rarity is earned by skill; older saves are left alone
+const RNAME = ['common', 'rare', 'epic', 'legendary', 'mythic'], by = (k, r) => tune[k + '_' + RNAME[r]]; // a rarity's own value
+const DUST = () => [tune.dust_common, tune.dust_rare, tune.dust_epic, tune.dust_legendary, tune.dust_mythic];
+const COST = () => [tune.cost_common, tune.cost_rare, tune.cost_epic, Infinity, Infinity]; // the two rarest are only ever won by a drop
+let save;
+function blank() { return { cards: [], traded: [], trips: 0, dust: 0, salt: Date.now() % 1e9 }; }
+function store() { earn(); try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* private window: play goes on unsaved */ } }
+function load() {
+  save = blank();
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY));
+    if (d && Array.isArray(d.cards) && Array.isArray(d.traded)) {
+      save.cards = [...new Set(d.cards)].filter(id => COUNTRIES.some(k => k.id === id));
+      save.traded = [...new Set(d.traded)].filter(id => CONTINENTS.some(c => c.id === id));
+      for (const f of ['trips', 'dust', 'salt']) save[f] = Math.max(0, d[f] | 0);
+    }
+  } catch (e) { /* nothing saved, or not readable */ }
+}
+const has = k => save.cards.includes(k.id);
+const members = ci => COUNTRIES.filter(k => k.c === ci).sort((a, b) => a.rar - b.rar || a.n - b.n);
+const missing = ci => members(ci).filter(k => !has(k));
+const owned = ci => members(ci).length - missing(ci).length;
+const traded = ci => save.traded.includes(CONTINENTS[ci].id);
+const cur = () => { const i = CONTINENTS.findIndex((c, i) => !traded(i)); return i < 0 ? CONTINENTS.length - 1 : i; }; // continents open one at a time
+const ready = () => !traded(cur()) && !missing(cur()).length;
+let DEV = false, devTaps = 0, devAt = 0; // three quick taps on the title's name: no daily limit, trips not counted; off again on reload
+const NAME = { x: 110, y: 95, w: 500, h: 140 }; // the words "Bưu Thiếp" on the title
+const tripsLeft = playsLeft;
+const craftable = k => k.c === cur() && !has(k) && k.rar < 3 && missing(k.c).length <= tune.craft_when_missing;
+
+function roll(r) { // the island's own rarity; a rare drop is never wasted on one already owned
+  const p = members(cur()).filter(k => k.rar === r), miss = p.filter(k => !has(k)), q = r >= 2 && miss.length ? miss : p;
+  const k = q[Math.floor(rng() * q.length)], dup = has(k), dust = dup ? DUST()[r] : 0;
+  if (dup) save.dust += dust; else save.cards.push(k.id);
+  store(); events.push(`card:${k.id}:${r}${dup ? ':dup' : ''}`);
+  return { k, dup, dust };
+}
+
+// ---- The flight ---------------------------------------------------------------------------
+let scene, state, album = { page: 0, back: 'title' }, trade = { c: 0, t: 0, phase: 0 }, sceneT = 0, wipe = 0;
+const SH = { x: 40, y: 78 };                       // the shadow lies this far from the plane
+const planeY = () => H * .56, shadowY = () => planeY() + SH.y;
+const route = wy => W / 2 + tune.weave * Math.sin(wy / tune.weave_length); // the shadow's x along the way
+const speed = () => Math.min(tune.speed_max, tune.plane_speed + tune.speed_per_continent * save.traded.length + tune.speed_ramp * state.t);
+const sy = (wy, d) => shadowY() - (wy - d);        // world to screen; dist is where the shadow is
+const learning = () => save.trips < tune.wind_from_trip;
+function to(s) { scene = s; sceneT = 0; wipe = 0; state.prev = state.dist; } // a still background stays still
+function reset() { // a new trip: postcards stay, parachutes refill
+  seed = ((Number(params.get('seed')) || CONFIG.seed + save.salt) + save.trips * 7919) | 0;
+  state = { t: 0, score: 0, gained: '', live: false, dist: 0, prev: 0, chutes: tune.chutes, isles: [], nextY: 620, made: 0,
+    drop: null, got: [], open: null, fx: [], banner: 0, shown: -1, wind: 0, purse: balance(), sea: CONTINENTS[cur()].sea.slice(), endT: 0, shake: 0 };
+}
+function toTrade() { trade = { c: cur(), t: 0, phase: 0 }; to('trade'); }
+function start() {
+  if (ready()) { reset(); toTrade(); return; }
+  if (save.traded.length === CONTINENTS.length) { to('results'); return; }
+  if (!tripsLeft()) return;
+  usePlay();
+  save.trips++; store(); reset(); state.live = true; to('play');
+}
+function goOn() { // after an envelope or a traded continent
+  if (ready()) toTrade();
+  else if (save.traded.length === CONTINENTS.length) to('results');
+  else if (state.live && state.chutes > 0) to('play');
+  else if (state.live) finish();
+  else to('title');
+}
+function finish() { state.live = false; state.gained = `+${state.got.filter(g => !g.dup).length} bưu thiếp mới`; to('over'); tone(220, .5, 'triangle', .4); }
+function spawn() {
+  const ahead = state.dist + shadowY() + 190; // just past the top of the screen
+  while (state.nextY < ahead && state.made < tune.trip_islands) {
+    const c = cur(), easy = save.trips <= 1 && state.made < tune.easy_drops, m = members(c);
+    const w = RNAME.map((_, q) => m.some(k => k.rar === q) && !(easy && q) && !(learning() && q > 1) && !(q === 4 && state.made < tune.mythic_from) ? by('odds', q) : 0);
+    let u = rng() * w.reduce((a, b) => a + b, 0), rar = 0; while (rar < 4 && (u -= w[rar]) >= 0) rar++; while (!w[rar]) rar--;
+    const r = easy ? tune.radius_common * tune.easy_scale : Math.max(14, by('radius', rar) * lerp(.94, 1.06, rng()) - tune.radius_shrink * c);
+    const y = state.nextY + r, x = clamp(route(y) + (rng() - .5) * r * .4, r, W - r);
+    const wind = learning() ? 0 : (rng() < .5 ? -1 : 1) * lerp(.7, 1, rng()) * by('wind', rar);
+    state.isles.push({ k: { n: Math.floor(rng() * 900), c, motif: 'mailbox' }, rar, x, y, y0: y, r, wind, ph: rng() * 6.28, passed: false, won: false, lit: 0 });
+    state.nextY = y + r + tune.gap * (.8 + rng() * .5); state.made++;
+  }
+}
+const over = (i, x, y) => Math.hypot(x - i.x, i.y - y) <= coastAt(i.k.n, i.r, Math.atan2(i.y - y, x - i.x)) + tune.forgive;
+function land(d) {
+  const i = state.isles.find(i => !i.won && over(i, d.x, d.y));
+  if (i) {
+    i.won = true; state.score++;
+    state.fx.push({ kind: 'win', x: d.x, y: d.y, t: 0, c: CONTINENTS[i.k.c].land });
+    state.open = { ...roll(i.rar), t: 0, phase: 0 }; state.got.push(state.open);
+    [0, 5].forEach((n, j) => later(j * .08, () => tone(440 * 2 ** (n / 12), .18, 'triangle', .35)));
+    to('open');
+  } else {
+    state.shake = .25; state.fx.push({ kind: 'splash', x: d.x, y: d.y, t: 0 });
+    tone(170, .3, 'sine', .5); later(.08, () => tone(110, .35, 'sine', .5)); events.push('splash');
+    if (state.chutes <= 0) state.endT = 1;
+  }
+}
+const queue = []; // sounds a moment later, on the game's own steps
+function later(s, f) { queue.push({ s, f }); }
+
+function flyUpdate(dt) {
+  const s = state; s.t += dt;
+  for (const i of s.isles) { // the rarer ones slide along the way; the rarest keeps changing its mind
+    const a = s.t * by('slide_speed', i.rar) + i.ph;
+    if (!i.won) i.y = i.y0 + by('slide', i.rar) * (i.rar === 4 ? .62 * Math.sin(a) + .38 * Math.sin(a * 1.7 + 1) : Math.sin(a));
+  }
+  const now = s.isles.find(i => !i.won && over(i, route(s.dist), s.dist));
+  s.on = learning() && !!now;                      // the "now" glow is only for the first trips
+  const teach = save.trips <= 1 && !s.got.length && s.isles[0] && now === s.isles[0] && !s.drop;
+  s.prev = s.dist; s.dist += speed() * (teach ? tune.teach_slow : 1) * dt;
+  for (const i of s.isles) {
+    if (!i.passed && (i.won || s.dist > i.y + i.r + Math.max(0, -i.wind))) i.passed = true;
+    if (i.won) i.lit = Math.min(1, i.lit + dt * 4);
+  }
+  s.isles = s.isles.filter(i => sy(i.y, s.dist) < H + 220);
+  if (s.shown !== cur()) { // a new continent opens
+    if (s.shown >= 0) { s.made -= s.isles.filter(i => !i.passed).length; s.isles = []; s.nextY = s.dist + shadowY() + 200; }
+    s.shown = cur(); s.banner = 2.2;
+  }
+  spawn();
+  const near = s.isles.find(i => !i.passed); s.wind = near ? near.wind : 0;
+  s.sea = s.sea.map((v, i) => lerp(v, CONTINENTS[s.shown].sea[i], dt * 1.5));
+  s.banner = Math.max(0, s.banner - dt); s.shake = Math.max(0, s.shake - dt);
+  if (s.drop) { s.drop.t += dt; if (s.drop.t >= tune.fall_time) { const d = s.drop; s.drop = null; land(d); } }
+  s.fx.forEach(f => f.t += dt); s.fx = s.fx.filter(f => f.t < .9);
+}
+
+// ---- Drawing the flight -------------------------------------------------------------------
+function drawSea(c, d, t) {
+  clear(`rgb(${c.map(Math.round)})`);
+  const cell = 150, first = Math.floor((d - H) / cell);
+  for (let i = first; i < first + (H * 2.4) / cell; i++) {
+    const y = sy(i * cell, d); if (y < -80 || y > H + 80) continue;
+    for (let j = 0; j < 3; j++) {
+      const n = i * 3 + j, x = hash(n) * W, w = 16 + hash(n + .5) * 16, yy = y + hash(n + .3) * 120 + Math.sin(t * 1.5 + n) * 4;
+      ctx.strokeStyle = 'rgba(255,255,255,.38)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x - w, yy); ctx.quadraticCurveTo(x - w / 2, yy - 11, x, yy); ctx.quadraticCurveTo(x + w / 2, yy - 11, x + w, yy); ctx.stroke();
+    }
+    const side = route(i * cell) > W / 2 ? 60 : W - 60;
+    if (hash(i * 1.7) > .8) boat(ctx, side, y, 1.1, t); else if (hash(i * 1.7) < .12) whale(ctx, side, y, 1.1, t);
+  }
+}
+function label(s, x, y, size, fg = INK, bg = 'rgba(255,255,255,.94)') {
+  ctx.font = `800 ${size}px ${FONT}`; const w = ctx.measureText(s).width + size * 1.1;
+  rr(ctx, x - w / 2, y - size * .82, w, size * 1.64, size * .82, bg); text(s, x, y + 1, size, fg); return w;
+}
+function drawFlight(hud) {
+  const s = state, d = lerp(s.prev, s.dist, ALPHA);
+  ctx.save(); if (s.shake > 0) ctx.translate(Math.sin(s.t * 70) * s.shake * 24, 0);
+  drawSea(s.sea, d, s.t);
+  const near = s.isles.find(i => !i.passed);
+  for (const i of s.isles) {
+    const y = sy(i.y, d), pop = i.won ? 1 + .12 * Math.sin(i.lit * Math.PI) : 1, hot = s.on && i === near;
+    if (i.rar) { ctx.save(); ctx.translate(i.x, y); ctx.scale(1.34, 1.34); smooth(ctx, coast(i.k.n, i.r)); ctx.fillStyle = RARITY[i.rar].color; ctx.fill(); ctx.restore(); }
+    island(ctx, i.k, i.x, y, i.r * pop, i.lit, hot ? .95 : 0);
+    if (hud && i === near) { // the blinking aim ring
+      const q = i.r * (1.42 + .05 * Math.sin(s.t * 7)); ctx.strokeStyle = hot ? '#ffef5c' : '#ffffff'; ctx.lineWidth = hot ? 11 : 7;
+      ctx.setLineDash([26, 20]); ctx.lineDashOffset = -s.t * 60; ctx.beginPath(); ctx.arc(i.x, y, q, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
+  if (hud) for (const i of s.isles) if (!i.won) { // its rarity, told by colour and by stars
+    const y = sy(i.y, d) - i.r * 1.42 - 24, q = 26 + (i.rar + 1) * 22; rr(ctx, i.x - q / 2, y - 15, q, 30, 15, RARITY[i.rar].color); stars(ctx, i.x, y + 1, 8.5, i.rar + 1, '#ffffff');
+  }
+  for (const f of s.fx) {
+    const y = sy(f.y, d), p = f.t / .9;
+    if (f.kind === 'splash') {
+      ctx.globalAlpha = 1 - p; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 8;
+      for (const q of [20, 52]) { ctx.beginPath(); ctx.ellipse(f.x, y, q + p * 70, (q + p * 70) * .5, 0, 0, 7); ctx.stroke(); }
+      for (let i = 0; i < 7; i++) { const a = -Math.PI * (i + .5) / 7, q = 90 * p; ctx.save(); ctx.translate(f.x + Math.cos(a) * q, y + Math.sin(a) * q * 1.4 + p * p * 90); poly(ctx, [0, -15, 8, 2, 0, 9, -8, 2], '#ffffff'); ctx.restore(); }
+    } else burst(f.x, y, p, 14, 170, f.c);
+    ctx.globalAlpha = 1;
+  }
+  const tilt = Math.atan(tune.weave / tune.weave_length * Math.cos(d / tune.weave_length)) * .8, x = route(d), bob = Math.sin(s.t * 3) * 4;
+  shadow(ctx, x, shadowY(), tilt, .8, s.on);
+  if (s.drop) {
+    const p = s.drop.t / tune.fall_time, y = lerp(planeY(), sy(s.drop.y, d), p);
+    chute(ctx, lerp(s.drop.x0 - SH.x, s.drop.x, p), y, lerp(1.25, .8, p), clamp(p * 4, 0, 1));
+  }
+  if (hud && s.wind) for (let i = 0; i < 9; i++) { // the wind itself: streaks blowing the way it pushes
+    const v = s.wind * 7, span = H + 200, y = (((hash(i) * span - s.t * v) % span) + span) % span - 100, len = 40 + Math.abs(s.wind) * .8;
+    rr(ctx, 40 + hash(i + 70) * (W - 80), y, 5, len, 2.5, 'rgba(255,255,255,.6)');
+  }
+  plane(ctx, x - SH.x, planeY() + bob, tilt, s.t, 1.12);
+  for (let i = Math.floor((d * 1.5 - H) / 700); i < (d * 1.5 + H * 1.5) / 700; i++) { // high clouds, at the edges only
+    const y = shadowY() - (i * 700 - d * 1.5); if (y > -90 && y < H + 90) cloud(ctx, hash(i + 40) > .5 ? 10 : W - 10, y, 1.3, .8);
+  }
+  ctx.restore();
+}
+function burst(x, y, p, n, dist, c) {
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2 + hash(i) * .4, q = dist * (1 - (1 - p) ** 3) * (.6 + hash(i + 9) * .5);
+    ctx.save(); ctx.globalAlpha = 1 - p; ctx.translate(x + Math.cos(a) * q, y + Math.sin(a) * q); ctx.rotate(a + p * 5);
+    rr(ctx, -9, -6, 18, 12, 3, [c, '#ffffff', '#ffef5c'][i % 3]); ctx.restore();
+  }
+}
+function drawCardAt(k, x, y, w, name = true, squash = 1) {
+  const h = w * 2 / 3; ctx.save(); ctx.translate(x, y); ctx.scale(squash, 1);
+  rr(ctx, -w / 2 + 4, -h / 2 + 8, w, h, w * .04, 'rgba(10,50,80,.25)'); ctx.drawImage(postcard(k, w > 200 ? 330 : 156), -w / 2, -h / 2, w, h);
+  const q = RARITY[k.rar]; rr(ctx, -w / 2, -h / 2, w, h, w * .04); ctx.strokeStyle = q.color; ctx.lineWidth = Math.max(2, w * .022); ctx.stroke();
+  const sw = w * .1 * (k.rar + 1) + w * .06; rr(ctx, -sw / 2, -h / 2 - w * .015, sw, w * .12, w * .04, q.color); stars(ctx, 0, -h / 2 + w * .045, w * .042, k.rar + 1, '#ffffff'); ctx.restore();
+  if (name && squash > .7) label(k.name, x, y + h / 2 - 4, 28);
+}
+const B = { // buttons
+  album: () => ({ x: W - 176, y: 24, w: 152, h: 76 }), pause: () => ({ x: 24, y: 24, w: 76, h: 76 }),
+  main: () => ({ x: 90, y: H - 290, w: W - 180, h: 120 }), second: () => ({ x: 90, y: H - 146, w: 170, h: 84 }), gift: () => ({ x: 275, y: H - 146, w: 170, h: 84 }), third: () => ({ x: 460, y: H - 146, w: 170, h: 84 }),
+  prev: () => ({ x: 20, y: H - 126, w: 100, h: 90 }), next: () => ({ x: W - 120, y: H - 126, w: 100, h: 90 }), close: () => ({ x: 150, y: H - 126, w: W - 300, h: 90 }),
+};
+function button(b, s, size = 40, bg = '#ff4d5e', edge = '#b3202e', fg = '#ffffff') {
+  rr(ctx, b.x, b.y + 9, b.w, b.h, 30, edge); rr(ctx, b.x, b.y, b.w, b.h, 30, bg); if (s) text(s, b.x + b.w / 2, b.y + b.h / 2 + 2, size, fg);
+}
+const soft = (b, s, size = 27) => button(b, s, size, '#ffffff', '#b9d3dc', INK);
+const giftBtn = () => button(B.gift(), 'Đổi quà', 27, '#ffd23f', '#c9920c', INK), wantsGift = () => pressed('KeyG') || inBox(B.gift());
+function drawHud() {
+  const s = state, a = B.album(), p = B.pause();
+  soft(p, ''); rr(ctx, p.x + 24, p.y + 21, 10, 34, 4, INK); rr(ctx, p.x + 42, p.y + 21, 10, 34, 4, INK);
+  soft(a, ''); rr(ctx, a.x + 14, a.y + 25, 38, 27, 4, '#ff9f43'); rr(ctx, a.x + 20, a.y + 19, 38, 27, 4, '#ffd23f'); poly(ctx, [a.x + 23, a.y + 43, a.x + 36, a.y + 27, a.x + 52, a.y + 43], '#ff4d5e');
+  text(`${save.cards.length}/86`, a.x + 104, a.y + 39, 26, INK);
+  const n = Math.max(tune.chutes, s.chutes), gap = Math.min(66, 380 / n);
+  for (let i = 0; i < n; i++) { ctx.globalAlpha = i < s.chutes ? 1 : .22; chute(ctx, 312 + (i - (n - 1) / 2) * gap, 74, .8); } ctx.globalAlpha = 1;
+  if (s.shown >= 0) {
+    const ci = s.shown, m = members(ci).length, w = 370, x = 154, y = 122;
+    rr(ctx, x, y, w, 46, 23, 'rgba(255,255,255,.95)'); if (owned(ci)) rr(ctx, x + 4, y + 4, Math.max(38, (w - 8) * owned(ci) / m), 38, 19, CONTINENTS[ci].land);
+    text(`${CONTINENTS[ci].name} ${owned(ci)}/${m}`, x + w / 2, y + 24, 26, INK);
+  }
+  const seen = s.made - s.isles.filter(i => !i.passed).length; rr(ctx, W - 176, 122, 152, 46, 23, 'rgba(255,255,255,.95)'); text(`Đảo ${Math.min(seen + 1, tune.trip_islands)}/${tune.trip_islands}`, W - 100, 146, 24, INK);
+  if (s.wind) { // which way a parachute is pushed, and how hard: one to three chevrons
+    const x = 24, y = 122, up = s.wind > 0, n = clamp(Math.ceil(Math.abs(s.wind) / tune.wind_mythic * 3), 1, 3);
+    rr(ctx, x, y, 108, 158, 24, 'rgba(255,255,255,.95)'); text('Gió', x + 54, y + 26, 26, INK);
+    for (let i = 0; i < 3; i++) { const cy = y + 62 + i * 32, on = up ? 2 - i < n : i < n, d = up ? 1 : -1; poly(ctx, [x + 54, cy - 13 * d, x + 84, cy + 13 * d, x + 54, cy + 4 * d, x + 24, cy + 13 * d], on ? '#ff4d5e' : '#d5e2e6'); }
+  }
+}
+
+// ---- Scenes: the day-one screens the brief calls for --------------------------------------
+// figures: every unit side by side, for the outline check (?scene=figures).
+// The checks look for play by name.
+function worldMap(y, s) { CONTINENTS.forEach((c, i) => continent(ctx, i, W / 2, y, s, traded(i), true)); }
+const isMute = b => pressed('KeyM') || inBox(b);
+const mainBtn = (s, size) => tripsLeft() || ready() ? button(B.main(), s, size) : button(B.main(), 'Hết chuyến hôm nay', 40, '#9db3ba', '#758b93');
+const scenes = {
+  gifts: giftScene,
+  figures: {
+    update(dt) { state.t += dt; },
+    draw() {
+      clear('#2ab8c4'); const names = Object.keys(MOTIFS);
+      [['Máy bay', x => plane(ctx, x, 90, 0, .02, .85)], ['Dù', x => chute(ctx, x, 100, 1.2)], ['Thuyền', x => boat(ctx, x, 110, 1.6, 0)], ['Phong bì', x => envelope(ctx, x, 95, 120, 0, RARITY[4].color)]]
+        .forEach(([n, f], i) => { f(90 + i * 180); text(n, 90 + i * 180, 175, 24, INK); });
+      names.forEach((m, i) => { const x = 90 + i % 4 * 180, y = 265 + Math.floor(i / 4) * 170, k = COUNTRIES.find(q => q.motif === m) || { n: 3, c: 0, motif: m }; island(ctx, k, x, y, 58, 1); text(m, x, y + 85, 22, INK); });
+    },
+  },
+  title: {
+    update(dt) {
+      state.t += dt; state.prev = state.dist; state.dist += 90 * dt;
+      if (isMute(B.third())) { setMuted(!muted); return; }
+      if (inBox(B.second()) || pressed('KeyA')) { album = { page: cur(), back: 'title' }; to('album'); return; }
+      if (wantsGift()) { openShop('title'); return; }
+      if (inBox(NAME)) { // never starts a trip
+        devTaps = state.t - devAt < .6 ? devTaps + 1 : 1; devAt = state.t;
+        if (devTaps === 3) { DEV = !DEV; devTaps = 0; tone(DEV ? 880 : 330, .25, 'triangle', .4); }
+        return;
+      }
+      if (go() || tap) start();
+    },
+    draw() {
+      drawSea(CONTINENTS[0].sea, state.dist, state.t);
+      cloud(ctx, 60, 90, 1.3, .9); cloud(ctx, W - 40, 390, 1.2, .9);
+      text('Bưu Thiếp', W / 2, 170, 104, INK); text('Vòng Quanh Thế Giới', W / 2, 268, 56, INK);
+      worldMap(H * .43, 3.3);
+      const a = state.t * .7, x = W / 2 + Math.cos(a) * 250, y = H * .43 + Math.sin(a) * 130, til = a + Math.PI;
+      shadow(ctx, x + 26, y + 50, til, .6, false); plane(ctx, x, y, til, state.t, .85);
+      label(save.cards.length ? `${save.cards.length}/86 bưu thiếp · ${save.traded.length}/5 châu · ${save.dust} mảnh` : 'Gom đủ bưu thiếp, đổi lấy châu lục!', W / 2, H * .43 + 245, 30);
+      text(CONTROLS, W / 2, H - 382, 28, INK); text(DEV ? 'DEV: bay không giới hạn' : tripsLeft() ? `Còn ${tripsLeft()} chuyến hôm nay` : 'Mai quay lại bay tiếp nhé!', W / 2, H - 336, 28, INK);
+      mainBtn(ready() ? 'ĐỔI CHÂU LỤC' : save.trips ? 'BAY TIẾP' : 'BAY THÔI', 54); soft(B.second(), 'Album'); giftBtn(); soft(B.third(), muted ? 'Bật tiếng' : 'Tắt tiếng');
+    },
+  },
+  play: {
+    update(dt) {
+      const s = state;
+      if (pressed('KeyP') || pressed('Escape') || inBox(B.pause())) { to('pause'); return; }
+      if (inBox(B.album()) || pressed('KeyA')) { album = { page: cur(), back: 'pause' }; to('album'); return; }
+      flyUpdate(dt); if (scene !== 'play') return;
+      if (s.endT <= 0 && !s.drop && s.made >= tune.trip_islands && !s.isles.some(i => !i.passed)) s.endT = .8; // out of fuel
+      if (s.endT > 0) { s.endT -= dt; if (s.endT <= 0) finish(); return; }
+      if ((pressed('Space') || tap) && !s.drop && s.chutes > 0) {
+        s.chutes--; const y = s.dist + s.wind; s.drop = { x0: route(s.dist), x: route(y), y, t: 0 };
+        tone(700, .12, 'sine', .3); later(.06, () => tone(480, .15, 'sine', .3));
+      }
+    },
+    draw() {
+      drawFlight(true); drawHud(); const s = state;
+      if (s.banner > 0) { const p = Math.min(1, (2.2 - s.banner) * 4, s.banner * 4); ctx.globalAlpha = p; label(`Bay tới ${CONTINENTS[Math.max(0, s.shown)].name}!`, W / 2, 230, 40, '#ffffff', INK); ctx.globalAlpha = 1; }
+      if (save.trips <= 1) label(s.on ? 'CHẠM NGAY!' : 'Chạm khi bóng máy bay ở trên đảo', W / 2, H - 120, s.on ? 56 : 32, INK, s.on ? '#ffef5c' : '#ffffff');
+      else if (!learning() && save.trips <= tune.wind_from_trip + 1) label(s.wind > 0 ? 'Gió đẩy dù tới trước: thả sớm' : 'Gió đẩy dù ra sau: thả muộn', W / 2, H - 120, 32);
+    },
+  },
+  open: { // a hit: the envelope, then what was in it
+    update(dt) {
+      const o = state.open; o.t += dt; state.fx.forEach(f => f.t += dt); state.fx = state.fx.filter(f => f.t < .9);
+      const hit = go() || tap;
+      if (o.phase === 0 && ((hit && o.t > .35) || o.t > 4)) {
+        o.phase = 1; o.t = 0; const r = o.k.rar;
+        [0, 4, 7, 12, 16, 19].slice(0, r + 2).forEach((n, i) => later(i * .1, () => tone((o.dup ? 260 : 392) * 2 ** (n / 12), .3, 'triangle', .4)));
+      } else if (o.phase === 1 && hit && o.t > .6) goOn();
+    },
+    draw() {
+      const o = state.open, q = RARITY[o.k.rar], y = H * .42;
+      drawFlight(false); ctx.fillStyle = 'rgba(12,50,80,.68)'; ctx.fillRect(0, 0, W, H);
+      if (o.phase === 0) {
+        const j = (1 + o.k.rar) * 2.2; envelope(ctx, W / 2 + Math.sin(o.t * 38) * j, y + Math.cos(o.t * 31) * j * .5, 380 * backOut(o.t * 4), 0, q.color);
+        label('Chạm để mở', W / 2, H * .7, 44); return;
+      }
+      if (o.k.rar >= 2) { ctx.save(); ctx.translate(W / 2, y); ctx.rotate(o.t * .3); ctx.globalAlpha = .4; for (let i = 0; i < 12; i++) { ctx.rotate(Math.PI / 6); poly(ctx, [0, 0, -110, -1100, 110, -1100], q.color); } ctx.restore(); }
+      burst(W / 2, y, clamp(o.t / 1.1, 0, 1), 12 + o.k.rar * 9, 260 + o.k.rar * 60, q.color); ctx.globalAlpha = 1;
+      label(o.dup ? q.name : `${q.name} · +${POINTS()[o.k.rar]} điểm`, W / 2, y - 285, 46, '#ffffff', q.color);
+      drawCardAt(o.k, W / 2, y, 540 * backOut(o.t * 4), true);
+      if (o.dup) label(`Trùng rồi: +${o.dust} mảnh`, W / 2, y + 275, 38); else label('Tấm mới!', W / 2, y + 275, 44, INK, '#ffef5c');
+      if (o.t > .6) text('Chạm để tiếp tục', W / 2, H - 150, 32, '#ffffff');
+    },
+  },
+  pause: {
+    update() {
+      if (isMute(B.third())) { setMuted(!muted); return; }
+      if (inBox(B.second())) { album = { page: cur(), back: 'pause' }; to('album'); return; }
+      if (wantsGift()) { openShop('pause'); return; }
+      if (pressed('KeyP') || pressed('Escape') || go() || tap) to('play');
+    },
+    draw() { drawFlight(false); ctx.fillStyle = 'rgba(12,50,80,.6)'; ctx.fillRect(0, 0, W, H); text('Tạm dừng', W / 2, H * .4, 76, '#ffffff'); button(B.main(), 'BAY TIẾP', 54); soft(B.second(), 'Album'); giftBtn(); soft(B.third(), muted ? 'Bật tiếng' : 'Tắt tiếng'); },
+  },
+  album: {
+    update() {
+      const n = CONTINENTS.length;
+      if (pressed('ArrowRight') || inBox(B.next())) album.page = (album.page + 1) % n;
+      else if (pressed('ArrowLeft') || inBox(B.prev())) album.page = (album.page + n - 1) % n;
+      else if (pressed('Escape') || pressed('KeyA') || go() || inBox(B.close())) to(album.back);
+      else if (tap) {
+        const c = cells(album.page).find(c => craftable(c.k) && inBox({ x: c.x - c.w / 2, y: c.y - c.w / 3, w: c.w, h: c.w * 2 / 3 + 38 }));
+        const cost = c && COST()[c.k.rar]; if (!c) return;
+        if (save.dust < cost) { tone(170, .2, 'sine', .4); return; }
+        save.dust -= cost; save.cards.push(c.k.id); store(); events.push('craft:' + c.k.id);
+        [0, 7, 12].forEach((n, i) => later(i * .08, () => tone(440 * 2 ** (n / 12), .25, 'triangle', .4)));
+        if (ready()) toTrade();
+      }
+    },
+    draw() {
+      const ci = album.page, left = missing(ci).length;
+      page(ci); text(CONTINENTS[ci].name, W / 2, 60, 54, INK);
+      text(traded(ci) ? 'Đã đổi được châu lục này' : ci > cur() ? `Mở sau khi đổi ${CONTINENTS[ci - 1].name}`
+        : missing(ci).some(craftable) ? `Có ${save.dust} mảnh: chạm tấm thiếu để đổi` : `Còn thiếu ${left} tấm · ${save.dust} mảnh`, W / 2, 118, 30, INK);
+      soft(B.prev(), ''); soft(B.next(), ''); let b = B.prev(); poly(ctx, [b.x + 62, b.y + 24, b.x + 34, b.y + 45, b.x + 62, b.y + 66], INK); b = B.next(); poly(ctx, [b.x + 38, b.y + 24, b.x + 66, b.y + 45, b.x + 38, b.y + 66], INK);
+      button(B.close(), 'Đóng', 38);
+    },
+  },
+  trade: { // a full set becomes its continent
+    update(dt) {
+      trade.t += dt; const c = CONTINENTS[trade.c];
+      if (trade.phase === 0) {
+        if (trade.t > .5 && (go() || inBox(B.main()))) {
+          trade.phase = 1; trade.t = 0; if (!save.traded.includes(c.id)) save.traded.push(c.id); store(); events.push('trade:' + c.id);
+          [0, 4, 7, 12, 16, 19, 24].forEach((n, i) => later(i * .16, () => tone(262 * 2 ** (n / 12), .35, 'triangle', .4)));
+        }
+      } else if (trade.t > 2.2 && (go() || tap)) goOn();
+    },
+    draw() {
+      const ci = trade.c, c = CONTINENTS[ci], t = trade.t, y0 = H * .43;
+      if (trade.phase === 0) { page(ci, true); text('Đủ bộ rồi!', W / 2, 60, 58, INK); text(c.name, W / 2, 118, 32, INK); const k = Math.sin(t * 6) * 5, b = B.main(); button({ x: b.x - k, y: b.y - k / 2, w: b.w + k * 2, h: b.h + k }, 'ĐỔI LẤY CHÂU LỤC', 44); return; }
+      clear(c.dark); ctx.save(); ctx.translate(W / 2, y0); ctx.rotate(t * .25); for (let i = 0; i < 12; i++) { ctx.rotate(Math.PI / 6); poly(ctx, [0, 0, -150, -1300, 150, -1300], 'rgba(255,255,255,.13)'); } ctx.restore();
+      const m = members(ci);
+      if (t < 1.1) m.forEach((k, i) => { const p = clamp(t / .9 - i / m.length * .2, 0, 1), a = i / m.length * Math.PI * 2 + p * 5, q = 330 * (1 - p * p); drawCardAt(k, W / 2 + Math.cos(a) * q, y0 + Math.sin(a) * q, lerp(150, 40, p), false); });
+      if (t > .9) {
+        const p = t - .9; continent(ctx, ci, W / 2, y0, (ci === 1 || ci === 4 ? 5.6 : 8) * backOut(p * 1.8), true); burst(W / 2, y0, clamp(p / 1.4, 0, 1), 40, 520, c.land); ctx.globalAlpha = 1;
+        label(`Bạn có ${c.name}!`, W / 2, 170, 52, INK); label(`${save.traded.length}/5 châu lục`, W / 2, H - 370, 38, INK);
+        if (t > 2.2) button(B.main(), save.traded.length === 5 ? 'XEM THẾ GIỚI' : 'BAY TIẾP', 48);
+      }
+    },
+  },
+  over: {
+    update(dt) {
+      sceneT += dt; state.t += dt; if (sceneT < .6) return; // a late tap never skips it
+      if (inBox(B.second()) || pressed('KeyA')) { album = { page: cur(), back: 'over' }; to('album'); return; }
+      if (wantsGift()) { openShop('over'); return; }
+      if (inBox(B.third())) { reset(); to('title'); return; }
+      if (go() || pressed('KeyR') || tap) start();
+    },
+    draw() {
+      const g = state.got, ci = cur(), c = CONTINENTS[ci], m = members(ci).length, left = missing(ci).length, dust = g.reduce((a, o) => a + o.dust, 0);
+      drawFlight(false); ctx.fillStyle = 'rgba(12,50,80,.55)'; ctx.fillRect(0, 0, W, H); rr(ctx, 40, 110, W - 80, H - 440, 40, PAPER);
+      text(state.chutes > 0 ? 'Hết xăng rồi!' : 'Hết dù rồi!', W / 2, 180, 60, INK); label(`Ví quà: ${num(balance())} điểm${balance() > state.purse ? ` (+${num(balance() - state.purse)})` : ''}`, W / 2, 536, 30, INK, '#ffef5c'); text(g.length ? state.gained + (dust ? ` · +${dust} mảnh` : '') : 'Chuyến sau sẽ trúng!', W / 2, 250, 36, '#b3202e');
+      g.forEach((o, i) => { const x = W / 2 + (i - (g.length - 1) / 2) * 200; drawCardAt(o.k, x, 370, 184, false); text(o.dup ? `Trùng +${o.dust}` : 'Mới!', x, 460, 26, o.dup ? '#5b7480' : '#b3202e'); });
+      if (!g.length) chute(ctx, W / 2, 410, 2);
+      const y = H - 520; continent(ctx, ci, 150, y + 20, ci === 1 || ci === 4 ? 1.7 : 2.6, false);
+      text(c.name, 260, y - 44, 38, INK, 'left'); rr(ctx, 260, y - 14, 370, 40, 20, '#cfdde0'); if (owned(ci)) rr(ctx, 260, y - 14, Math.max(40, 370 * owned(ci) / m), 40, 20, c.land);
+      text(`Còn thiếu ${left} tấm`, 260, y + 60, 32, INK, 'left'); text(`Có ${save.dust} mảnh · ${DEV ? 'DEV: không giới hạn' : `còn ${tripsLeft()} chuyến hôm nay`}`, W / 2, y + 130, 28, INK);
+      mainBtn('BAY CHUYẾN NỮA', 46); soft(B.second(), 'Album'); giftBtn(); soft(B.third(), 'Màn đầu');
+    },
+  },
+  results: {
+    update(dt) {
+      sceneT += dt; state.t += dt; if (sceneT < .8) return;
+      if (inBox({ x: 230, y: H - 146, w: 260, h: 84 }) || pressed('KeyA')) { album = { page: 0, back: 'results' }; to('album'); return; }
+      if (inBox(B.main()) || go()) { if (++wipe >= 2) { save = blank(); store(); reset(); to('title'); } } // asks twice before clearing
+    },
+    draw() {
+      drawSea(CONTINENTS[0].sea, 0, state.t); const p = sceneT / 3 % 1; worldMap(H * .42, 3.4); burst(W / 2, H * .42, p, 40, 480, '#ff4d5e'); ctx.globalAlpha = 1;
+      text('Cả thế giới', W / 2, 150, 90, INK); text('là của bạn!', W / 2, 246, 70, INK);
+      label(`86 bưu thiếp · 5 châu lục · ${save.trips} chuyến bay`, W / 2, H * .42 + 250, 30);
+      button(B.main(), wipe ? 'Chạm lần nữa để xoá hết' : 'CHƠI LẠI TỪ ĐẦU', wipe ? 36 : 44); soft({ x: 230, y: H - 146, w: 260, h: 84 }, 'Album');
+    },
+  },
+};
+function cells(ci, small = false) { // where each postcard of a continent sits on its page
+  const m = members(ci), top = 166, bottom = small ? 320 : 150, cols = m.length > 15 ? 4 : 3, rows = Math.ceil(m.length / cols);
+  const cw = (W - 40) / cols, ch = Math.min((H - top - bottom) / rows, cw * .667 + 44), w = Math.min(cw - 16, (ch - 38) * 1.5);
+  return m.map((k, i) => ({ k, cw, w, z: cols === 4 ? 21 : 26, x: 20 + cw * (i % cols + .5), y: top + ch * Math.floor(i / cols) + 4 + w / 3 }));
+}
+function page(ci, small = false) { // won ones bright, missing ones as empty slots, both with their rarity
+  clear(PAPER); ctx.fillStyle = CONTINENTS[ci].land; ctx.fillRect(0, 0, W, 150);
+  for (const { k, x, y, w, cw, z: size } of cells(ci, small)) {
+    const got = has(k) || small;
+    if (got) drawCardAt(k, x, y, w, false);
+    else {
+      rr(ctx, x - w / 2, y - w / 3, w, w * 2 / 3, 8, '#e3ebea'); ctx.strokeStyle = RARITY[k.rar].color; ctx.lineWidth = 3; ctx.setLineDash([9, 8]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.globalAlpha = .22; motif(ctx, k.motif, x, y + w * .22, w * .45); ctx.globalAlpha = 1; stars(ctx, x, y - w / 3 + w * .1, w * .05, k.rar + 1, RARITY[k.rar].color);
+      if (craftable(k)) { const c = COST()[k.rar], ok = save.dust >= c; label(`${c} mảnh`, x, y + w * .08, Math.min(26, w * .15), ok ? '#ffffff' : INK, ok ? '#d92f42' : '#ffffff'); }
+    }
+    let z = size; ctx.font = `800 ${z}px ${FONT}`; z = Math.min(z, z * (cw - 6) / ctx.measureText(k.name).width);
+    text(k.name, x, y + w / 3 + 19, z, got ? INK : '#5b7480');
+  }
+}
+
+// ---- Loop: fixed step, frame time clamped ---------------------------------------------
+function step() {
+  for (const q of queue.splice(0)) { q.s -= STEP; if (q.s <= 0) q.f(); else queue.push(q); }
+  if (pressed('KeyM')) { setMuted(!muted); hit.delete('KeyM'); } // everywhere; the buttons do the same by touch
+  scenes[scene].update(STEP); hit.clear(); tap = null;
+}
+let last, acc = 0, ALPHA = 1; // ALPHA: how far the frame is between the last two steps
+function tick() {
+  const now = clock.now();
+  acc += Math.min(now - last, 0.25); last = now; // a stall never fast-forwards the game
+  while (acc >= STEP) { step(); acc -= STEP; }
+  ALPHA = acc / STEP; // draw between steps, so the view never judders
+  drawFrame();
+}
+function drawFrame() { scenes[scene].draw(); }
+function frame() { requestAnimationFrame(frame); tick(); } // asked for first: one bad frame never stops the game
+// A headless browser on a time budget runs timers but almost no animation frames: a timer
+// ticks when no frame has come for 100 ms on a visible page; a hidden tab stays paused.
+function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
+
+// ---- What a check can read and drive (?manual=1 stops the loop; players never see it) ----
+window.game = {
+  get scene() { return scene; },
+  get state() { return state; },
+  press(code) { hit.add(code); },
+  tap(x, y) { tap = { x, y }; },
+  hold(code, on) { on ? down.add(code) : down.delete(code); },
+  get events() { return events; }, // the loop steps; a check empties it
+  step(n = 1, draw = true, alpha = 1) {
+    for (let i = 0; i < n; i++) step();
+    if (draw) { ALPHA = alpha; drawFrame(); }
+  },
+};
+
+load(); reset();
+scene = params.get('scene') || 'title';
+last = clock.now();
+if (params.get('manual') === '1') drawFrame();
+else { requestAnimationFrame(frame); setInterval(timer, 50); }
+</script>
+</body>
+</html>

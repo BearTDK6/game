@@ -1,0 +1,63 @@
+time	2026-12-28 14:19:56
+keep	lines	0	pinned	0
+checklist	L1	pass	evidence/level-3.png	Look: 2D hoạt hình tươi sáng, cùng máy bay đỏ vàng với hai game trước. Phía trên là trời và mặt đất, phía dưới là lòng đất nhiều lớp, mỗi châu một màu. Mọi hình đều vẽ, không emoji. *(guessed)*	2D, máy bay đỏ vàng, trời ở trên, đất nhiều lớp
+checklist	L2	pass	evidence/level-3.png	Signature: kéo trúng sự cố thì bảng giờ bay lật chữ "tạch tạch" ra thông báo *(guessed)*	bảng giờ bay hiện HUỶ CHUYẾN; chữ lật từng ô trong flaps()
+checklist	L3	pass	evidence/level-3.png	References: thể loại đào vàng (móc đung đưa, đồ nặng kéo chậm); game 1 (màu sắc, máy bay)	móc đung đưa, kéo chậm theo cân nặng
+checklist	L4	pass	evidence/level-3.png	View: 2D · Camera: đứng yên, màn hình dọc	2D, máy quay đứng yên, màn dọc
+checklist	F1	pass	evidence/level-6.png	Móc đung đưa, thả, kéo nhanh chậm theo cân nặng	đang kéo vali 86KG, thời gian kéo đổi theo cân nặng
+checklist	F2	pass	evidence/album.png	Mọi thứ dưới đất là hộp quà bí ẩn, nhìn ngoài không biết trong có gì	86 món, 5 mức sao
+checklist	F3	pass	evidence/figures.png	86 tem, 5 độ hiếm, tem càng hiếm thì hộp càng khó gắp	6 sự cố, mỗi loại đã móc thử một lần và phá đúng kiểu
+checklist	F4	pass	index.html:134	6 sự cố chuyến bay, mỗi loại phá một kiểu *(cách phá: guessed)*: Trễ chuyến kéo cực chậm; Đổi gate đổi chỗ mọi thứ; Đổi chuyến có một hộp khác bên trong; Huỷ chuyến về tay không, trừ ít tiền; Thất lạc hành lý chỉ có một chiếc tất; Quá cân hành lý rất nặng và bị phạt	4 câu mỗi sự cố, đổi luân phiên
+checklist	F5	pass	evidence/level-6.png	Mỗi hộp mở ra kèm một câu hài: 8 câu mỗi sự cố, 22 câu cho tem, không lặp cho tới khi hết lượt	đồng hồ, tiền phải đạt, màu theo châu
+checklist	F6	pass	evidence/store.png	Màn chơi có đồng hồ, tiền phải đạt, 5 cảnh châu lục	3 món, mua được
+checklist	F7	pass	evidence/album.png	Cửa hàng 3 món: thuốc nổ, nước tăng lực, thêm giờ	bộ sưu tập, kỷ lục, tạm dừng, tắt tiếng, dev đã bấm thử
+checklist	F8	pass	evidence/shop.png	Bộ sưu tập, kỷ lục, tạm dừng, tắt tiếng, chế độ dev (chạm tên game 3 lần)	giá và số quà đúng
+checklist	F9	unlisted	-	Đổi quà (bản thử) riêng của game này: điểm 10/25/60/150/400, đủ một châu +300; 10 quà nhỏ 4.500, 5 quà vừa 5.000, 1 quà lớn 5.500 *(giá: guessed)*; 10 lượt mỗi ngày	
+checklist	S1	pass	evidence/album.png	hộp quà bí ẩn ra tem từng nước · in the slice	có
+checklist	S2	pass	evidence/level-6.png	sự cố chuyến bay · in the slice	có
+checklist	S3	pass	evidence/store.png	cửa hàng 3 món · in the slice	có
+checklist	S4	pass	evidence/shop.png	đổi quà · in the slice	có
+checklist	M1	pass	evidence/first.png	*(guessed)* Móc đung đưa sẵn, có hộp quà to nằm nông, bàn tay chỉ chạm để thả.	bàn tay chỉ chạm, vàng to nằm nông
+checklist	M2	pass	index.html:328	Hộp đầu tiên mở ra tem, tên nước và một câu hài hiện lên.	tên nước hiện khi gắp được
+checklist	M3	pass	evidence/first.png	Hộp nông thứ hai là "Trễ chuyến": kéo ì ạch, loa thông báo, được 1 xu.	đồng hồ Trễ chuyến có từ màn 1, được 1 xu
+checklist	C1	pass	evidence/first.png	*(guessed)* Mỗi màn khoảng 38 giây.	45 giây
+checklist	C2	pass	index.html:179	Màn 1 dễ, từ màn 3 mới căng: tiền phải đạt tăng dần, nhiều hộp chứa sự cố hơn.	màn 1 có 2 sự cố, màn 5 có khoảng 6; sự cố chắn trước Sử thi
+checklist	C3	pass	evidence/over.png	Thiếu tiền thì hết ván, tem đã mở vẫn giữ.	thua vẫn giữ báu vật
+checklist	C4	pass	evidence/mythic.png	Hộp to và nông chỉ có tem Thường; hộp nhỏ, sâu hơn có tem Hiếm; hộp có tem Sử thi nằm sâu, có hộp khác chắn trước; hộp có tem Huyền thoại nhỏ, biết chạy, từ màn 3; hộp có tem Thần thoại nhỏ nhất, sâu nhất, chạy nhanh và lúc ẩn lúc hiện, từ màn 5.	bán kính 44 đến 18, chạy và ẩn hiện
+checklist	C5	unlisted	-	Hộp khó có thể ra tem kém hơn một bậc, không bao giờ hơn.	
+browser	HeadlessChrome/159.0.0.0
+scene	play	0	title
+saved	play	0	localstorage	bay-86-vi-thu-g3
+saved	play	0	localstorage	dao-bau-vat-86-v1
+scene	play	1	play
+digits	log	800 29px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif	proportional	5.225
+digits	log	800 27px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif	proportional	4.865
+digits	log	800 34px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif	proportional	6.126
+digits	log	800 42px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif	proportional	7.567
+digits	log	800 30px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif	proportional	5.405
+digits	log	800 28px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif	proportional	5.045
+digits	log	800 50px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif	proportional	9.009
+measure	step-time	play	0.007	1.200	504
+lane	play	stop	8.4	154
+uncaught	play	0
+text	play	canvas	606,271,613,282	19.8	11.95	inside	?
+text	play	canvas	717,335,725,345	19.8	11.95	inside	?
+text	play	canvas	487,424,495,435	19.8	11.95	inside	?
+text	play	canvas	697,268,705,279	19.8	11.95	inside	?
+text	play	canvas	662,416,668,425	15.7	11.95	inside	?
+text	play	canvas	732,431,740,442	19.8	11.95	inside	?
+text	play	canvas	554,392,562,403	19.8	11.95	inside	?
+text	play	canvas	798,402,805,411	15.7	11.95	inside	?
+text	play	canvas	491,502,497,510	15.7	11.95	inside	?
+text	play	canvas	572,27,662,44	25.4	11.63	inside	0 / 200 xu
+text	play	canvas	791,25,819,42	31.4	11.63	inside	32
+text	play	canvas	551,647,564,659	22.4	9.09	inside	M
+text	play	canvas	570,643,581,659	22.4	9.09	inside	À
+text	play	canvas	589,647,599,659	22.4	9.09	inside	N
+text	play	canvas	626,647,632,659	22.4	9.09	inside	1
+text	play	canvas	463,681,742,693	17.3	17.33	inside	Xin quý khách trông chừng hành lý và ước mơ.
+text	play	canvas	807,661,823,672	20.9	11.95	inside	x1
+text	play	canvas	772,689,824,700	15.8	11.95	inside	Thuốc nổ
+screen	play	drawn
+shot	play	prototypes/dao-bau-vat-86/evidence/play.png
+responds	changed	136

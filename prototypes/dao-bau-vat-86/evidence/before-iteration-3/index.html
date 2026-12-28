@@ -1,0 +1,485 @@
+<!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: Canh móc và kéo nhầm sự cố có đủ vui để chơi màn tiếp không? -->
+<!-- Date: 2026-12-28 -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Đào Báu Vật 86</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #17263a; overflow: hidden; overscroll-behavior: none; }
+  body { font-variant-numeric: tabular-nums; }
+  canvas { display: block; margin: 0 auto; touch-action: none; }
+  html { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: none; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script src="config.js"></script>
+<script src="countries.js"></script>
+<script src="art.js"></script>
+<script src="rewards.js"></script>
+<script>
+'use strict';
+// The one-shot's starter: only what the checks read. Keep the fixed step, the clock hook,
+// window.game and the play and figures scenes. Everything else is the game's own: replace
+// what is marked "the game", and draw every figure in the brief's look, in 2D or with three.js.
+
+// ---- Built to be checked ----------------------------------------------------------------
+const params = new URLSearchParams(location.search);
+const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value }); // live: tune.speed is CONFIG.speed.value
+const STEP = 1 / 60;            // simulation step in seconds; motion is per second, never per frame
+const W = 720; let H = 1280;     // portrait; fit() makes H taller on a tall phone
+const PIXEL = false;            // pixel looks: whole-number scale, no smoothing
+const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const TITLE = 'Đào Báu Vật 86';
+const CONTROLS = 'Chạm để thả móc (máy tính: phím cách, X: thuốc nổ)';
+const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 }; // a check may inject one
+const CHEAP = params.get('render') === 'cheap'; // a headless shot or check: 3D draws cheap; players never see it
+let seed;
+function rng() { // mulberry32; every gameplay random call reads this, never Math.random
+  seed = (seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), seed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const events = []; // window.game.events: anything the game wants a run to see
+
+// ---- Screen ---------------------------------------------------------------------------
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+function fit() { // fills the window at any size and pixel ratio
+  H = innerHeight / innerWidth > 1.6 ? clamp(Math.round(W * innerHeight / innerWidth), 1180, 1600) : 1280;
+  const k = Math.min(innerWidth / W, innerHeight / H);
+  const s = PIXEL ? Math.max(1, Math.floor(k)) : k;
+  const r = PIXEL ? 1 : s * (devicePixelRatio || 1);
+  canvas.width = Math.round(W * r); canvas.height = Math.round(H * r);
+  canvas.style.width = Math.round(W * s) + 'px'; canvas.style.height = Math.round(H * s) + 'px';
+  canvas.style.marginTop = Math.max(0, Math.floor((innerHeight - H * s) / 2)) + 'px';
+  canvas.style.imageRendering = PIXEL ? 'pixelated' : 'auto';
+  ctx.setTransform(r, 0, 0, r, 0, 0); ctx.imageSmoothingEnabled = !PIXEL;
+}
+addEventListener('resize', fit); fit();
+function clear(c) { ctx.fillStyle = c; ctx.fillRect(0, 0, W, H); }
+function text(s, x, y, size, c, align = 'center') {
+  ctx.fillStyle = c; ctx.font = `800 ${size}px ${FONT}`; ctx.textAlign = align;
+  ctx.textBaseline = 'middle'; ctx.fillText(s, x, y);
+}
+
+// ---- Input: keys by position (event.code), OS key repeat ignored ------------------------
+const down = new Set(), hit = new Set();
+const pressed = code => hit.has(code); // true for one step after the key goes down
+addEventListener('keydown', e => {
+  startAudio();
+  if (!e.repeat) { down.add(e.code); hit.add(e.code); }
+  if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+});
+addEventListener('keyup', e => down.delete(e.code));
+addEventListener('pointerdown', e => {
+  startAudio(); const b = canvas.getBoundingClientRect();
+  tap = { x: (e.clientX - b.left) / b.width * W, y: (e.clientY - b.top) / b.height * H };
+});
+addEventListener('pointerup', () => startAudio()); // some phones allow sound only here
+let tap = null; // this step's touch or click, in logical px
+const inBox = b => tap && tap.x >= b.x && tap.x <= b.x + b.w && tap.y >= b.y && tap.y <= b.y + b.h;
+const go = () => pressed('Space') || pressed('Enter');
+addEventListener('blur', () => down.clear());
+addEventListener('message', e => { if (parent !== window && e.source === parent && e.data === 'menu-pause' && scene === 'play') to('pause'); }); // the menu went back to its home screen
+
+// ---- Audio: started on first input, mute on M --------------------------------------------
+let audio = null, muted = false;
+function startAudio() {
+  if (!audio) {
+    const ac = window.GAME_AUDIO || new (window.AudioContext || window.webkitAudioContext)(); // a check may inject one
+    const out = ac.createGain(); out.gain.value = muted ? 0 : tune.volume;
+    out.connect(ac.destination); audio = { ac, out };
+  }
+  if (audio.ac.state === 'suspended') audio.ac.resume();
+}
+function setMuted(m) { muted = m; if (audio) audio.out.gain.value = m ? 0 : tune.volume; }
+addEventListener('tune', () => setMuted(muted)); // the tweak panel (an add-on), when added, moved a value: the volume follows
+function tone(freq, dur, type = 'square', vol = 0.3) {
+  if (!audio || muted) return;
+  const t = audio.ac.currentTime, o = audio.ac.createOscillator(), g = audio.ac.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(audio.out); o.start(t); o.stop(t + dur);
+}
+
+// ---- Progress, kept on this device ------------------------------------------------------
+// A prize needs all of this on a server: a save on the player's own machine can be edited.
+const KEY = 'dao-bau-vat-86-v1', GAME_ID = 'g3';
+const RNAME = ['common', 'rare', 'epic', 'legendary', 'mythic'], by = (k, r) => tune[k + '_' + RNAME[r]]; // a rarity's own value
+let save;
+function blank() { return { cards: [], runs: 0, best: 0, done: false, salt: Date.now() % 1e9 }; }
+function store() { earn(); try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* private window: play goes on unsaved */ } }
+function load() {
+  save = blank();
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY));
+    if (d && Array.isArray(d.cards)) {
+      save.cards = [...new Set(d.cards)].filter(id => COUNTRIES.some(k => k.id === id)); save.done = !!d.done;
+      for (const f of ['runs', 'best', 'salt']) save[f] = Math.max(0, d[f] | 0);
+    }
+  } catch (e) { /* nothing saved, or not readable */ }
+}
+const has = k => save.cards.includes(k.id);
+const members = ci => COUNTRIES.filter(k => k.c === ci).sort((a, b) => a.rar - b.rar || a.n - b.n);
+const owned = ci => members(ci).filter(has).length;
+const whole = () => CONTINENTS.filter((c, i) => members(i).every(has)).length;
+let DEV = false, devTaps = 0, devAt = 0; // three quick taps on the title's name: no daily limit; off again on reload
+const NAME = { x: 90, y: 95, w: 540, h: 150 };
+
+// ---- Flight trouble: what each is called, and what the loudspeaker says --------------------
+const SAY = {
+  delay: ['TRỄ CHUYẾN', ['Chuyến bay trễ 15 phút. 15 phút này kéo dài 3 tiếng.', 'Máy bay đã sẵn sàng, chỉ thiếu mỗi máy bay.', 'Lý do trễ: chuyến trước trễ. Lý do chuyến trước trễ: xem lại câu đầu.', 'Quý khách cứ bình tĩnh, phi công cũng đang kẹt xe.', 'Giờ bay mới: lát nữa. Lát nữa là khi nào: lát nữa báo.', 'Bù cho quý khách một chai nước và một lời xin lỗi còn nguyên tem.', 'Chuyến bay đúng giờ. Giờ của hãng, không phải giờ của quý khách.', 'Ngồi thêm chút nữa là quý khách được tính là nhân viên sân bay.']],
+  gate: ['ĐỔI GATE', ['Từ cổng 1 sang cổng 86. Mời quý khách chạy bộ.', 'Cổng mới ở ngay đầu kia sân bay. Chúc quý khách khoẻ chân.', 'Lại đổi cổng. Lần này là thật. Chắc vậy.', 'Mọi thứ vừa đổi chỗ, trừ cái ghế quý khách mới tìm được.', 'Cổng cũ rất nhớ quý khách. Cổng mới chưa biết quý khách là ai.', 'Đi thẳng, rẽ trái, rẽ trái, rẽ trái. Vâng, là chỗ cũ.', 'Hôm nay quý khách đủ mười nghìn bước rồi, khỏi tập nữa.', 'Các hộp quà cũng vừa được mời sang cổng khác.']],
+  swap: ['ĐỔI CHUYẾN', ['Quý khách đi biển đã được chuyển sang đi núi.', 'Vé cũ hết hạn, vé mới hên xui.', 'Hãng tặng quý khách một bất ngờ không hoàn lại.', 'Bay thẳng nay thành bay thẳng qua bốn điểm dừng.', 'Trong hộp này có một hộp khác. Hãng cũng bất ngờ.', 'Ghế cửa sổ của quý khách nay là ghế gần người có ghế cửa sổ.', 'Chuyến mới bay sớm hơn. Sớm hơn cả lúc quý khách biết tin.', 'Đổi chuyến miễn phí. Phí đổi ý thì tính riêng.']],
+  cancel: ['HUỶ CHUYẾN', ['Hành trình đã bị huỷ. Cảm ơn quý khách đã dậy từ 3 giờ sáng.', 'Chuyến bay bị huỷ. Phí huỷ thì vẫn còn.', 'Tin vui: quý khách không còn sợ trễ chuyến nữa.', 'Bay hôm nay không được, bay màu thì được.', 'Chuyến đi bị huỷ, ảnh check-in sân bay vẫn dùng được.', 'Tiền vé sẽ hoàn trong 7 ngày. Hãng không nói 7 ngày nào.', 'Kỳ nghỉ của quý khách đã được nghỉ.', 'Hộp này trống. Như lịch bay hôm nay.']],
+  lost: ['THẤT LẠC HÀNH LÝ', ['Đã tìm thấy hành lý: một chiếc tất. Chiếc kia đang ở Iceland.', 'Vali của quý khách đi du lịch riêng rồi.', 'Vali giống hệt, chỉ khác là của người khác.', 'Hành lý đã đến nơi. Chỉ là không phải nơi này.', 'Vali vừa gửi bưu thiếp về, nói là ở đó vui lắm.', 'Băng chuyền quay 86 vòng, vali vẫn ngại chưa ra.', 'Quý khách tả vali màu đen có bánh xe. Vâng, chúng tôi có 400 cái.', 'Tất một chiếc, hợp với người đi một chân.']],
+  heavy: ['QUÁ CÂN HÀNH LÝ', ['Quá 0,1 cân. Mời quý khách mặc hết quần áo vào người.', 'Mẹ gửi thêm chục cân khoai. Phạt tiền.', 'Cái cân xin nghỉ việc sau khi gặp vali này.', 'Bên trong toàn đồ phòng khi cần. Không cần cái nào.', 'Đi ba ngày, mang mười hai đôi giày. Cân không phán xét, cân chỉ tính tiền.', 'Hành lý xách tay mà ba người xách.', 'Phí quá cân đắt hơn cái vali. Quý khách có muốn bỏ lại vali không?', 'Móc câu yêu cầu được trả lương tăng ca.']],
+};
+const CHEER = ['Tem thật, chuyến đi thì tưởng tượng.', 'Hộ chiếu chưa có dấu, nhưng tem thì có rồi.', 'Đi du lịch kiểu này khỏi xin nghỉ phép.', 'Gửi về nhà nhé, đừng gửi cho người yêu cũ.', 'Tem không dùng để dán lên vali quá cân.', 'Tới nơi an toàn, hành lý thì chưa rõ.', 'Đẹp vậy mà trước giờ nằm dưới đất.', 'Không trễ, không huỷ, không đổi gate. Hiếm lắm đấy.', 'Đã đặt chân tới đây. Bằng móc.', 'Vé máy bay mấy triệu, tem này mấy xu.', 'Liếm nhẹ thôi, tem sưu tầm đấy.', 'Chụp ảnh đi, kẻo lát nữa đổi chuyến.', 'Bạn bè sẽ ghen tị. Khoảng ba giây.', 'Hướng dẫn viên hôm nay là một cái móc.', 'Mang tem này ra sân bay vẫn phải xếp hàng.', 'Mở hộp ra tem, không ra hoá đơn. Mừng quá.'];
+const AGAIN = ['Có rồi mà vẫn vui. Đổi ra xu nhé.', 'Tem này quen quen. Đổi ra xu.', 'Đi lại chốn cũ, được hoàn xu.', 'Trùng tem còn hơn trùng ghế.', 'Con tem thứ hai để dành cho hàng xóm. Hàng xóm xin lấy xu.', 'Lại gặp nhau rồi. Lần này trả tiền.'];
+const KINDS = Object.keys(SAY);
+const IDLE = ['Hộp nào cũng giống hộp nào. Hãng cam kết.', 'Hộp nhỏ, hộp sâu, hộp biết chạy: tem càng hiếm.', 'Xin quý khách trông chừng hành lý và ước mơ.', 'Kéo nặng tay? Có thể là quà. Có thể là khoai của mẹ.'];
+function line1(key, all) { // one line at a time from a shuffled pile, so none comes back until all were read
+  const b = state.bags; if (!b[key] || !b[key].length) { b[key] = all.map((_, i) => i); for (let i = b[key].length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [b[key][i], b[key][j]] = [b[key][j], b[key][i]]; } } return all[b[key].pop()];
+}
+
+// ---- A level ------------------------------------------------------------------------------
+let scene, state, album = { page: 0, back: 'title' }, sceneT = 0;
+const PX = W / 2, PY = 256, SURF = 345, TOP = 392, bottom = () => H - 178, REST = 46;
+const goalOf = n => Math.round((tune.goal_start + tune.goal_step * (n - 1)) / 10) * 10;
+const worth = (v, n) => Math.round(v * (1 + tune.value_growth * (n - 1)) / 5) * 5;
+const placeOf = n => (save.runs + 4 + n - 1) % CONTINENTS.length; // each run starts on the next continent, each level moves on
+const price = k => Math.round(tune[k + '_cost'] * (1 + tune.cost_growth * (state.level - 1)) / 10) * 10;
+function to(s) { scene = s; sceneT = 0; }
+function reset() {
+  seed = ((Number(params.get('seed')) || CONFIG.seed + save.salt) + save.runs * 7919) | 0;
+  state = { t: 0, score: 0, level: 1, c: placeOf(1), earned: 0, goal: goalOf(1), purse: 0, time: tune.level_time, bombs: tune.bomb_start, drink: false, extra: false, buyDrink: false, buyTime: false,
+    items: [], hook: { ph: 0, a: 0, len: REST, mode: 'swing', load: null }, fx: [], pops: [], open: null, bags: {}, say: null, fresh: [], banner: 0, met: false, dropped: 0, points: balance(), shake: 0, record: false };
+}
+function start() { if (!playsLeft()) return; usePlay(); save.runs++; store(); reset(); beginLevel(1); }
+function beginLevel(n) {
+  const s = state; s.level = n; s.c = placeOf(n); s.goal = goalOf(n); s.earned = 0; s.met = false; s.drink = s.buyDrink; s.extra = s.buyTime; s.buyDrink = s.buyTime = false;
+  s.time = tune.level_time + (s.extra ? tune.time_extra : 0); s.hook = { ph: 0, a: 0, len: REST, mode: 'swing', load: null }; s.fx = []; s.pops = []; s.open = null; s.say = null; s.banner = 1.7; s.dropped = 0;
+  fill(n); to('play'); [0, 4, 7].forEach((k, i) => later(i * .12, () => tone(392 * 2 ** (k / 12), .2, 'triangle', .35)));
+}
+const clearOf = (x, y, r, me) => state.items.every(o => o === me || Math.hypot(o.x - x, o.y - y) > o.r + r + 12);
+function spot(r, lo, hi, me) { // a free place in a band of the ground, or null
+  const y0 = TOP + r, y1 = bottom() - r;
+  for (let i = 0; i < 90; i++) { const x = lerp(r + 14, W - r - 14, rng()), y = lerp(y0, y1, lerp(lo, hi, rng())); if (clearOf(x, y, r, me)) return { x, y }; }
+  return null;
+}
+function add(o, lo, hi, p) { p = p || spot(o.r, lo, hi); if (!p) return null; Object.assign(o, p, { lo, hi, n: Math.floor(rng() * 900), dir: rng() < .5 ? -1 : 1, move: null }); state.items.push(o); return o; }
+const mystery = (tier, inside) => ({ tier, inside, r: by('radius', tier), w: inside.kind === 'delay' || inside.kind === 'lost' || inside.kind === 'heavy' ? tune[inside.kind + '_weight'] : by('weight', tier), run: by('run', tier), hide: tier === 4 });
+const trouble = kind => ({ kind });
+function pickTier(n) { const w = RNAME.map((_, r) => n >= by('from_level', r) ? by('odds', r) : 0); let u = rng() * w.reduce((a, b) => a + b, 0), r = 0; while (r < 4 && (u -= w[r]) >= 0) r++; while (r > 0 && !w[r]) r--; return r; }
+function pickStamp(tier, used) { // a box never holds more than it is hard to get; an epic or better is never wasted on one already owned
+  const r = tier && rng() >= tune.true_rarity ? tier - 1 : tier; let p = COUNTRIES.filter(k => k.rar === r && !used.has(k)); if (!p.length) p = COUNTRIES.filter(k => k.rar === r);
+  const miss = p.filter(k => !has(k)); if (miss.length && (r >= 2 || save.runs <= 1 || rng() < .5)) p = miss; const near = p.filter(k => k.c === state.c); if (near.length && rng() < tune.home_share) p = near;
+  const k = p[Math.floor(rng() * p.length)]; used.add(k); return { k };
+}
+function fill(n) { // the insides are settled here, so a level always holds enough; nobody can tell from outside
+  const s = state, first = save.runs <= 1 && n === 1, used = new Set(); s.items = [];
+  const count = Math.round(Math.min(tune.boxes_max, tune.boxes_start + tune.boxes_step * (n - 1))), bad = Math.round(count * Math.min(tune.trouble_max, tune.trouble_start + tune.trouble_step * (n - 1)));
+  const tiers = Array.from({ length: count }, () => pickTier(n)); if (first) tiers[0] = tiers[1] = 0; let sum = 0;
+  const load = tiers.map((t, i) => { if (first ? i === 1 || i === 4 : i < bad) return trouble(first && i === 1 ? 'delay' : KINDS[(i + n + save.runs + Math.floor(rng() * 3)) % 6]); const o = pickStamp(t, used); sum += worth(by('money', o.k.rar), n); return o; });
+  for (let i = 0; i < count && sum < s.goal * tune.supply_min; i++) if (load[i].kind && !(first && i === 1)) { load[i] = pickStamp(tiers[i], used); sum += worth(by('money', load[i].k.rar), n); }
+  tiers.forEach((_, i) => { const t = tiers[i]; if (t < 0) return; // the hard ones are placed last and get what room is left deep down
+    const b = mystery(t, load[i]); if (first && i < 2) { add(b, 0, .4, i ? { x: 500, y: TOP + 190 } : { x: 300, y: TOP + 74 }); return; }
+    const it = add(b, by('depth', t), by('depth_end', t)); const j = t === 2 && it ? tiers.indexOf(0, i + 1) : -1;
+    if (j > 0 && !(first && j < 2)) { const g = mystery(0, load[j]), d = Math.hypot(it.x - PX, it.y - PY), ux = (it.x - PX) / d, uy = (it.y - PY) / d, q = d - it.r - g.r - 34, o = g.r * .75 * (rng() < .5 ? -1 : 1), p = { x: PX + ux * q - uy * o, y: PY + uy * q + ux * o }; if (p.y > TOP + g.r * .5 && p.x > g.r && p.x < W - g.r && clearOf(p.x, p.y, g.r)) { add(g, .1, .9, p); tiers[j] = -1; } } // another box stands in front of an epic one
+  });
+}
+const hidden = i => i.hide && (state.t / tune.mythic_blink + i.n * .13) % 1 < tune.mythic_hide;
+const tip = (h, extra = 0) => ({ x: PX + Math.sin(h.a) * (h.len + extra), y: PY + Math.cos(h.a) * (h.len + extra) });
+const queue = []; // sounds a moment later, on the game's own steps
+function later(s, f) { queue.push({ s, f }); }
+function pop(str, x, y, c) { state.pops.push({ s: str, x: clamp(x, 90, W - 90), y, c, t: 0 }); }
+function boom(x, y, c, n = 14, d = 120) { state.fx.push({ x, y, c, n, d, t: 0 }); }
+function money(v, x, y) { const s = state; s.earned = Math.max(0, s.earned + v); if (v > 0) s.score += v; pop((v > 0 ? '+' : '') + num(v), x, y, v > 0 ? '#ffe45c' : '#ff9aa5'); }
+function caught(i) { state.items = state.items.filter(o => o !== i); state.hook.load = i; state.hook.mode = 'up'; tone(440, .12, 'triangle', .4); later(.07, () => tone(i.w > 4 ? 150 : 590, .14, i.w > 4 ? 'sine' : 'triangle', .4)); }
+function deliver(i) { openBox(i.inside, i.n); }
+function openBox(inside, n) { state.open = { inside, n, t: 0, shown: false }; for (let i = 0; i < 6; i++) later(i * .06, () => tone(200 + i * 40, .04, 'square', .12)); }
+function reveal(o) { // the lid is off: pay, tell the joke, let the trouble happen
+  const s = state, i = o.inside, x = W / 2, y = H * .36; o.shown = true;
+  if (i.k) {
+    const r = i.k.rar; o.dup = has(i.k); o.line = o.dup ? line1('again', AGAIN) : line1('cheer', CHEER); o.v = worth(by('money', r), s.level); if (!o.dup) { save.cards.push(i.k.id); s.fresh.push(i.k); store(); }
+    events.push(`card:${i.k.id}:${r}${o.dup ? ':dup' : ''}`); boom(x, y, RARITY[r].color, 14 + r * 8, 190 + r * 50); [0, 4, 7, 12, 16, 19].slice(0, o.dup ? 2 : r + 2).forEach((n, j) => later(j * .09, () => tone(392 * 2 ** (n / 12), .28, 'triangle', .4)));
+  } else {
+    const [name, lines] = SAY[i.kind]; o.name = name; o.line = line1(i.kind, lines); o.v = i.kind === 'cancel' ? -tune.cancel_fee : i.kind === 'heavy' ? -tune.heavy_fee : i.kind === 'swap' ? 0 : tune.trouble_value; s.say = { name, line: o.line, t: 0 }; s.shake = i.kind === 'gate' || i.kind === 'cancel' ? .3 : 0; events.push('trouble:' + i.kind); boom(x, y, '#8fa5b5', 12, 150);
+    [[0, 660], [.22, 523], [.44, 392]].forEach(([d, f]) => later(d, () => tone(f, .4, 'sine', .4))); for (let i = 0; i < 7; i++) later(.5 + i * .06, () => tone(1500 + i % 2 * 300, .02, 'square', .07));
+  }
+  s.earned = Math.max(0, s.earned + o.v); if (o.v > 0) s.score += o.v;
+  if (!s.met && s.earned >= s.goal) { s.met = true; events.push('goal'); [0, 5, 9, 12].forEach((n, j) => later(.5 + j * .1, () => tone(523 * 2 ** (n / 12), .25, 'triangle', .4))); }
+}
+function closeBox(o) {
+  const s = state, i = o.inside; s.open = null; if (o.v) pop((o.v > 0 ? '+' : '') + num(o.v), PX, PY + 40, o.v > 0 ? '#ffe45c' : '#ff9aa5');
+  if (i.kind === 'gate') { s.shake = .35; for (const o of s.items) { const q = spot(o.r, o.lo, o.hi, o); if (q) { o.move = { x: o.x, y: o.y, t: 0 }; o.x = q.x; o.y = q.y; } } }
+  if (i.kind === 'swap') openBox(rng() < .6 ? pickStamp(Math.min(2, pickTier(s.level)), new Set()) : trouble(['lost', 'heavy', 'cancel'][Math.floor(rng() * 3)]), o.n + 3); // a box inside the box
+}
+function blast() { const s = state, h = s.hook; if (!h.load || s.bombs < 1) return; const p = tip(h, 24 + h.load.r * .6); s.bombs--; h.load = null; s.shake = .3; boom(p.x, p.y, '#ff9f43', 26, 190); pop('Sẽ không bao giờ biết trong hộp có gì', W / 2, clamp(p.y, 420, H - 260), '#ffffff'); tone(90, .4, 'sawtooth', .5); later(.05, () => tone(60, .5, 'sine', .6)); events.push('blast'); }
+function endLevel() {
+  const s = state; s.purse += s.earned; if (s.level > save.best && s.earned >= s.goal) { save.best = s.level; s.record = true; } store();
+  s.won = s.earned >= s.goal; events.push(s.won ? 'level' : 'lost');
+  (s.won ? [0, 4, 7, 12] : [7, 4, 0, -5]).forEach((n, j) => later(j * .14, () => tone(330 * 2 ** (n / 12), .3, 'triangle', .4)));
+  const next = s.won ? 'store' : 'over'; if (save.cards.length === COUNTRIES.length && !save.done) { save.done = true; store(); s.next = next; to('results'); } else to(next);
+}
+function playUpdate(dt) {
+  const s = state, h = s.hook; s.t += dt; s.shake = Math.max(0, s.shake - dt); s.banner = Math.max(0, s.banner - dt);
+  s.fx.forEach(f => f.t += dt); s.fx = s.fx.filter(f => f.t < .9); s.pops.forEach(f => f.t += dt); s.pops = s.pops.filter(f => f.t < 1.3);
+  if (s.open) { const o = s.open; o.t += dt; if (s.say) s.say.t += dt; if (!o.shown) { if (o.t > .45) reveal(o); } else if (o.t > .95 && (go() || tap || o.t > tune.open_time)) closeBox(o); return; } // the clock waits while a box is open
+  if (s.say && (s.say.t += dt) > 6.5) s.say = null;
+  for (const i of s.items) {
+    if (i.move && (i.move.t += dt / .5) >= 1) i.move = null;
+    if (i.run) { i.x += i.dir * i.run * dt; if (i.x < i.r + 14) { i.x = i.r + 14; i.dir = 1; } if (i.x > W - i.r - 14) { i.x = W - i.r - 14; i.dir = -1; } }
+  }
+  if (h.mode === 'swing') {
+    h.ph += (tune.swing_speed + tune.swing_growth * (s.level - 1)) * dt; h.a = Math.sin(h.ph) * tune.swing_angle * Math.PI / 180;
+    if (pressed('Space') || pressed('ArrowDown') || tap) { h.mode = 'down'; s.dropped++; tone(520, .1, 'sine', .3); later(.05, () => tone(380, .14, 'sine', .3)); }
+  } else if (h.mode === 'down') {
+    h.len += tune.drop_speed * dt; const p = tip(h, 22), i = s.items.find(i => !i.move && !hidden(i) && Math.hypot(i.x - p.x, i.y - p.y) < i.r + tune.grab_forgive);
+    if (i) caught(i); else if (p.x < 14 || p.x > W - 14 || p.y > bottom() + 8) { h.mode = 'up'; tone(200, .08, 'square', .12); }
+  } else {
+    h.len -= tune.reel_speed * (h.load ? (s.drink ? tune.drink_power : 1) / h.load.w : 1) * dt;
+    if (Math.floor(h.len / 46) !== Math.floor((h.len + 6) / 46) && h.load && h.load.w > 3) tone(120, .03, 'square', .06);
+    if (h.len <= REST) { h.len = REST; h.mode = 'swing'; const l = h.load; h.load = null; if (l) deliver(l); }
+  }
+  const waits = s.banner > 0 || (save.runs <= 1 && s.level === 1 && !s.dropped); // the clock starts after the banner, and on the very first level after the first drop
+  if (!waits) { const was = Math.ceil(s.time); s.time -= dt; if (Math.ceil(s.time) !== was && s.time < 5 && s.time > 0) tone(760, .07, 'square', .15); }
+  if (s.time <= 0 || (h.mode === 'swing' && !s.open && !s.items.length)) endLevel();
+}
+
+// ---- Drawing the level --------------------------------------------------------------------
+function label(s, x, y, size, fg = INK, bg = 'rgba(255,255,255,.94)') {
+  ctx.font = `800 ${size}px ${FONT}`; const w = ctx.measureText(s).width + size * 1.1;
+  rr(ctx, x - w / 2, y - size * .82, w, size * 1.64, size * .82, bg); text(s, x, y + 1, size, fg); return w;
+}
+function burst(x, y, p, n, dist, c) {
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2 + hash(i) * .4, q = dist * (1 - (1 - p) ** 3) * (.6 + hash(i + 9) * .5);
+    ctx.save(); ctx.globalAlpha = 1 - p; ctx.translate(x + Math.cos(a) * q, y + Math.sin(a) * q); ctx.rotate(a + p * 5); rr(ctx, -9, -6, 18, 12, 3, [c, '#ffffff', '#ffef5c'][i % 3]); ctx.restore();
+  }
+}
+function world(ci, t) { // sky, landmarks, and a dark ground so everything in it stands out
+  const c = CONTINENTS[ci], sea = '#' + c.sea.map(v => v.toString(16).padStart(2, '0')).join(''), g = ctx.createLinearGradient(0, 0, 0, SURF), m = members(ci);
+  g.addColorStop(0, mix(sea, '#ffffff', .15)); g.addColorStop(1, mix(sea, '#fff6d8', .8)); clear(sea); ctx.fillStyle = g; ctx.fillRect(0, 0, W, SURF);
+  cloud(ctx, (t * 9) % 900 - 90, 150, .9, .85); cloud(ctx, (t * 6 + 480) % 900 - 90, 235, .7, .8);
+  motif(ctx, m[0].motif, 62, SURF, 92); motif(ctx, m[m.length - 1].motif, 652, SURF, 108); motif(ctx, m[2].motif, 180, SURF, 62); motif(ctx, m[3].motif, 545, SURF, 66);
+  for (let j = 0; j < 5; j++) { // layers of earth
+    const y = SURF + (H - SURF) * [0, .14, .36, .6, .82][j]; ctx.fillStyle = mix(c.dark, '#231738', .4 + j * .11); ctx.beginPath(); ctx.moveTo(0, H); ctx.lineTo(0, y + (j ? 14 * Math.sin(j) : 0));
+    for (let x = 0; x <= W; x += 60) ctx.lineTo(x, y + (j ? 12 * Math.sin(x * .013 + j * 2) : 0)); ctx.lineTo(W, H); ctx.fill();
+  }
+  for (let i = 0; i < 46; i++) { const x = hash(i + ci * 50) * W, y = SURF + 40 + hash(i + 200) * (H - SURF - 60), r = 3 + hash(i + 9) * 7; ctx.save(); ctx.translate(x, y); ctx.rotate(hash(i) * 6); poly(ctx, [-r, 0, -r * .3, -r * .7, r, -r * .2, r * .4, r * .7], 'rgba(255,255,255,.09)'); ctx.restore(); }
+  rr(ctx, -10, SURF - 6, W + 20, 24, 0, c.land); ctx.fillStyle = c.land; for (let x = 8; x < W; x += 30) { ctx.beginPath(); ctx.ellipse(x, SURF + 17, 16, 9 + hash(x) * 6, 0, 0, 7); ctx.fill(); }
+}
+function thing(i, x, y, a = 0) { // every one of them is a box
+  if (i.run) for (const d of [-1, 1]) { const q = Math.sin(state.t * 16 + d) * i.r * .3; line(ctx, [x + d * i.r * .35, y + i.r * .8, x + d * i.r * .35 + q, y + i.r * 1.4, x + d * i.r * .35 + q + i.dir * i.r * .3, y + i.r * 1.4], '#ffffff', 4); }
+  at(ctx, x, y, i.r / 50, g => box(g, i.n), a);
+}
+function drawOpen(o) {
+  shade(.66); const y = H * .36, i = o.inside; if (!o.shown) { const k = o.t / .45; at(ctx, W / 2, y, 2.5 * backOut(k * 1.6), g => box(g, o.n), Math.sin(o.t * 60) * .1 * k); return; }
+  const t = o.t - .45, p = backOut(t * 4), rare = i.k && i.k.rar >= 2; if (rare) { ctx.save(); ctx.translate(W / 2, y); ctx.rotate(t * .3); ctx.globalAlpha = .35; for (let q = 0; q < 12; q++) { ctx.rotate(Math.PI / 6); poly(ctx, [0, 0, -110, -1100, 110, -1100], RARITY[i.k.rar].color); } ctx.restore(); }
+  at(ctx, W / 2, y + 175, 1.9, g => box(g, o.n, clamp(t * 5, 0, 1))); for (const f of state.fx) burst(f.x, f.y, f.t / .9, f.n, f.d, f.c); ctx.globalAlpha = 1; const top = y + 330;
+  if (i.k) { const q = RARITY[i.k.rar]; label(o.dup ? `${q.name} · có rồi` : `${q.name} · +${POINTS()[i.k.rar]} điểm`, W / 2, y - 250, 40, '#ffffff', q.color); stamp(ctx, i.k, W / 2, y - 25, 178 * p); label(o.dup ? i.k.name : `Tem mới: ${i.k.name}!`, W / 2, top - 10, 44, INK, o.dup ? '#ffffff' : '#ffef5c'); }
+  else { at(ctx, W / 2, y - 45, 3.3 * p, TROUBLE[i.kind], Math.sin(t * 5) * .06); if (i.kind === 'lost') at(ctx, W / 2 + 215, y - 70 - Math.sin(Math.min(1, t * 2) * 1.57) * 50, 1.6, sock, Math.sin(t * 9) * .3); rr(ctx, 30, top - 48, W - 60, 76, 14, '#0f1b2b'); flaps(o.name, t, 44, top - 40, W - 88, 40); }
+  const r = wrap(o.line, W - 150, 34); rr(ctx, 40, top + 44, W - 80, 52 + r.length * 46, 28, PAPER); r.forEach((q, j) => text(q, W / 2, top + 92 + j * 46, 34, INK)); const b = top + 142 + r.length * 46;
+  if (o.v) label(`${o.v > 0 ? '+' : ''}${num(o.v)} xu`, W / 2, b, 38, o.v > 0 ? INK : '#ffffff', o.v > 0 ? '#ffd23f' : '#b3202e'); else label('Còn một hộp nữa bên trong!', W / 2, b, 32, INK, '#ffd23f'); if (t > .5) text('Chạm để đào tiếp', W / 2, H - 190, 30, '#ffffff');
+}
+function wrap(s, w, size) { ctx.font = `800 ${size}px ${FONT}`; const out = ['']; for (const p of s.split(' ')) { const q = out[out.length - 1], n = q ? q + ' ' + p : p; if (q && ctx.measureText(n).width > w) out.push(p); else out[out.length - 1] = n; } return out; }
+function flaps(s, t, x, y, w, size) { // the departures board: each letter flips a few times, then stays
+  const n = 16, cw = w / n, pad = Math.floor((n - s.length) / 2); for (let i = 0; i < n; i++) {
+    const done = t > .5 + i * .045, ch = done ? s[i - pad] || ' ' : 'ABCĐEGHKLMNOPQRSTUVXY'[Math.floor(hash(i * 7 + Math.floor(t * 22)) * 21)], k = done ? 1 : .55 + .45 * Math.abs(Math.sin(t * 36 + i));
+    rr(ctx, x + i * cw + 1.5, y, cw - 3, size * 1.5, 4, '#2b3a4d'); ctx.save(); ctx.translate(x + (i + .5) * cw, y + size * .78); ctx.scale(1, k); text(ch, 0, 0, size, '#ffe45c'); ctx.restore(); rr(ctx, x + i * cw + 1.5, y + size * .75, cw - 3, 1.5, 0, 'rgba(0,0,0,.45)');
+  }
+}
+const BOARD = () => ({ x: 20, y: H - 156, w: 548, h: 138 });
+function drawBoard() {
+  const s = state, b = BOARD(); rr(ctx, b.x, b.y, b.w, b.h, 18, '#0f1b2b'); ctx.strokeStyle = s.say ? '#ffe45c' : '#3f546d'; ctx.lineWidth = 4; ctx.stroke();
+  const name = s.say ? s.say.name : `MÀN ${s.level}`, l = s.say ? s.say.line : IDLE[(s.level + save.runs) % IDLE.length]; flaps(name, s.say ? s.say.t : 9, b.x + 16, b.y + 14, b.w - 32, 30);
+  if (!s.say || s.say.t > .9) { const r = wrap(l, b.w - 36, 23); r.forEach((q, i) => text(q, b.x + b.w / 2, b.y + (r.length > 1 ? 82 + i * 30 : 97), 23, '#ffffff')); }
+}
+const B = { // buttons
+  pause: () => ({ x: 20, y: 22, w: 76, h: 76 }), next: () => ({ x: W - 196, y: 116, w: 176, h: 70 }), bomb: () => ({ x: 582, y: H - 156, w: 118, h: 130 }),
+  main: () => ({ x: 90, y: H - 290, w: W - 180, h: 120 }), second: () => ({ x: 90, y: H - 146, w: 170, h: 84 }), gift: () => ({ x: 275, y: H - 146, w: 170, h: 84 }), third: () => ({ x: 460, y: H - 146, w: 170, h: 84 }),
+  prev: () => ({ x: 20, y: H - 126, w: 100, h: 90 }), after: () => ({ x: W - 120, y: H - 126, w: 100, h: 90 }), close: () => ({ x: 150, y: H - 126, w: W - 300, h: 90 }),
+};
+function button(b, s, size = 40, bg = '#d92f42', edge = '#96172a', fg = '#ffffff') { rr(ctx, b.x, b.y + 9, b.w, b.h, 30, edge); rr(ctx, b.x, b.y, b.w, b.h, 30, bg); if (s) text(s, b.x + b.w / 2, b.y + b.h / 2 + 2, size, fg); }
+const soft = (b, s, size = 27) => button(b, s, size, '#ffffff', '#b9d3dc', INK);
+const giftBtn = () => button(B.gift(), 'Đổi quà', 27, '#ffd23f', '#c9920c', INK), wantsGift = () => pressed('KeyG') || inBox(B.gift());
+const isMute = b => pressed('KeyM') || inBox(b);
+const mainBtn = (s, size) => playsLeft() ? button(B.main(), s, size) : button(B.main(), 'Hết lượt hôm nay', 40, '#dfe6ea', '#b4c3cb', '#4b6478');
+const playsText = () => DEV ? 'DEV: không giới hạn' : playsLeft() ? `Còn ${playsLeft()} lượt hôm nay` : 'Mai quay lại đào tiếp nhé!';
+function drawPlay(hud) {
+  const s = state, h = s.hook, p = tip(h);
+  ctx.save(); if (s.shake > 0) ctx.translate(Math.sin(s.t * 70) * s.shake * 24, 0); world(s.c, s.t);
+  for (const i of s.items) {
+    const m = i.move, k = m ? 1 - (1 - m.t) ** 3 : 1, x = m ? lerp(m.x, i.x, k) : i.x, y = m ? lerp(m.y, i.y, k) - Math.sin(k * Math.PI) * 60 : i.y;
+    if (hidden(i)) { ctx.globalAlpha = .14 + .06 * Math.sin(s.t * 9); thing(i, x, y); ctx.globalAlpha = 1; continue; }
+    thing(i, x, y, m ? (1 - k) * 5 : Math.sin(s.t * 3 + i.n) * .06);
+  }
+  line(ctx, [PX, PY, p.x, p.y], INK, 7); line(ctx, [PX, PY, p.x, p.y], '#e8c98a', 3);
+  if (h.load) { const q = tip(h, 20 + h.load.r * .75); thing(h.load, q.x, q.y, -h.a + Math.sin(s.t * 12) * .05); }
+  claw(ctx, p.x, p.y, h.a, !!h.load); sidePlane(ctx, PX, PY - 38, s.t, h.load ? clamp((h.load.w - 2) / 6, 0, 1) : 0);
+  for (const f of s.fx) if (!s.open) burst(f.x, f.y, f.t / .9, f.n, f.d, f.c);
+  ctx.globalAlpha = 1; for (const f of s.pops) { ctx.globalAlpha = Math.min(1, (1.3 - f.t) * 3); label(f.s, f.x, f.y - f.t * 50, f.s.length > 12 ? 27 : 36, f.c, INK); } ctx.globalAlpha = 1;
+  ctx.restore(); if (hud) drawHud();
+}
+function drawHud() {
+  const s = state, p = B.pause(), h = s.hook; soft(p, ''); rr(ctx, p.x + 24, p.y + 21, 10, 34, 4, INK); rr(ctx, p.x + 42, p.y + 21, 10, 34, 4, INK);
+  const w = 418, f = clamp(s.earned / s.goal, 0, 1); rr(ctx, 110, 22, w, 76, 26, 'rgba(255,255,255,.95)'); if (f > 0) rr(ctx, 116, 28, Math.max(52, (w - 12) * f), 64, 22, s.met ? '#8fe3b0' : '#ffd23f'); text(s.met ? `Đủ rồi! ${num(s.earned)} xu` : `${num(s.earned)} / ${num(s.goal)} xu`, 110 + w / 2, 61, 34, INK);
+  const low = s.time < 10 && !s.met; rr(ctx, 542, 22, 158, 76, 26, low ? '#b3202e' : 'rgba(255,255,255,.95)'); at(ctx, 584, 58, .5, GOODS.time); text(Math.max(0, Math.ceil(s.time)), 654, 61, 42, low ? '#ffffff' : INK);
+  drawBoard(); const b = B.bomb(), hot = h.load && h.load.w > 4 && s.bombs > 0, k = hot ? 4 + Math.sin(s.t * 9) * 4 : 0;
+  button({ x: b.x - k, y: b.y - k, w: b.w + 2 * k, h: b.h + 2 * k }, '', 0, hot ? '#ffef5c' : '#ffffff', '#b9d3dc'); ctx.globalAlpha = s.bombs ? 1 : .3; at(ctx, b.x + 46, b.y + 60, .78, GOODS.bomb); ctx.globalAlpha = 1; text(`x${s.bombs}`, b.x + 92, b.y + 62, 28, INK); text(hot ? 'Bỏ đi?' : 'Thuốc nổ', b.x + b.w / 2, b.y + 113, 21, INK);
+  if (s.met) button(B.next(), 'Qua màn', 30, '#1f7a4a', '#125232');
+  if (s.open) drawOpen(s.open);
+}
+function shade(a = .6) { ctx.fillStyle = `rgba(12,30,60,${a})`; ctx.fillRect(0, 0, W, H); }
+const GOODSINFO = [['bomb', 'Thuốc nổ', 'Bỏ ngay món đang kéo'], ['drink', 'Nước tăng lực', 'Màn sau kéo nhanh hơn'], ['time', 'Thêm giờ', '']];
+const goodsRow = i => ({ x: 36, y: 372 + i * 158, w: W - 72, h: 142 }), goodsBuy = i => { const r = goodsRow(i); return { x: r.x + r.w - 196, y: r.y + 32, w: 176, h: 72 }; };
+const taken = k => (k === 'drink' && state.buyDrink) || (k === 'time' && state.buyTime);
+
+// ---- Scenes: the day-one screens the brief calls for --------------------------------------
+// figures: every unit side by side, for the outline check (?scene=figures). The checks look for play by name.
+const scenes = {
+  gifts: giftScene,
+  figures: {
+    update(dt) { state.t += dt; },
+    draw() {
+      clear('#33475f'); const cell = (n, i, f) => { const x = 90 + i % 4 * 180, y = 100 + Math.floor(i / 4) * 182; f(x, y); text(n, x, y + 84, n.length > 13 ? 17 : 21, '#ffffff'); }; let i = 0;
+      cell('Máy bay', i++, (x, y) => at(ctx, x - 2, y, .82, g => sidePlane(g, 0, 0, 0))); cell('Móc', i++, (x, y) => at(ctx, x, y - 20, 1.7, g => claw(g, 0, 0, 0, false)));
+      [1, 2, 5, 8, 11].forEach((n, q) => cell(`Hộp quà ${q + 1}`, i++, (x, y) => at(ctx, x, y, 1, g => box(g, n))));
+      [0, 1, 2, 3, 4].forEach(r => { const k = COUNTRIES.find(k => k.rar === r && k.id !== 'nz'); cell(`${k.name}`, i++, (x, y) => stamp(ctx, k, x, y, 62)); });
+      KINDS.forEach(k => cell(SAY[k][0], i++, (x, y) => at(ctx, x, y, 1, TROUBLE[k]))); cell('Chiếc tất', i++, (x, y) => at(ctx, x, y, 1.2, sock)); GOODSINFO.forEach(([k, n]) => cell(n, i++, (x, y) => at(ctx, x, y, 1, GOODS[k])));
+    },
+  },
+  title: {
+    update(dt) {
+      state.t += dt; state.hook.ph += dt * 1.7; state.hook.a = Math.sin(state.hook.ph) * .9;
+      if (isMute(B.third())) { setMuted(!muted); return; }
+      if (inBox(B.second()) || pressed('KeyA')) { album = { page: state.c, back: 'title' }; to('album'); return; }
+      if (wantsGift()) { openShop('title'); return; }
+      if (inBox(NAME)) { devTaps = state.t - devAt < .6 ? devTaps + 1 : 1; devAt = state.t; if (devTaps === 3) { DEV = !DEV; devTaps = 0; tone(DEV ? 880 : 330, .25, 'triangle', .4); } return; } // never starts a run
+      if (go() || tap) start();
+    },
+    draw() {
+      const t = state.t, h = state.hook, y0 = 400 - SURF; ctx.fillStyle = '#26bec8'; ctx.fillRect(0, 0, W, H); ctx.save(); ctx.translate(0, y0 + 60); world(state.c, t); ctx.restore(); const sky = CONTINENTS[state.c].sea.map(v => v.toString(16).padStart(2, '0')).join(''); ctx.fillStyle = mix('#' + sky, '#ffffff', .15); ctx.fillRect(0, 0, W, y0 + 61);
+      text('Đào Báu Vật', W / 2, 160, 100, INK); text('Hộp nào cũng bí ẩn: tem quý hay sự cố?', W / 2, 246, 33, INK);
+      ctx.save(); ctx.translate(0, y0 + 60); const p = tip(h); line(ctx, [PX, PY, p.x, p.y], INK, 7); line(ctx, [PX, PY, p.x, p.y], '#e8c98a', 3); claw(ctx, p.x, p.y, h.a, false); sidePlane(ctx, PX, PY - 38, t); ctx.restore();
+      const y = H * .5; at(ctx, 118, y, 1.05, g => box(g, 1), -.08); at(ctx, 604, y - 5, 1.05, g => box(g, 5), .08); at(ctx, 130, y + 165, .95, g => box(g, 2), .06); at(ctx, 592, y + 165, .95, g => box(g, 11), -.06); at(ctx, 246, y + 120, .62, g => box(g, 8), .1); at(ctx, 476, y + 125, .7, TROUBLE.delay, Math.sin(t * 2) * .08); stamp(ctx, COUNTRIES.find(k => k.id === 'vn'), W / 2, y + 60, 96);
+      label(save.cards.length ? `${save.cards.length}/86 tem · ${whole()}/5 châu · kỷ lục màn ${save.best}` : 'Gắp hộp quà, mở ra tem của 86 nước!', W / 2, H - 440, 29); text(CONTROLS, W / 2, H - 376, 27, '#ffffff'); text(playsText(), W / 2, H - 330, 27, '#ffffff');
+      mainBtn(save.runs ? 'ĐÀO TIẾP' : 'ĐÀO THÔI', 54); soft(B.second(), 'Bộ tem'); giftBtn(); soft(B.third(), muted ? 'Bật tiếng' : 'Tắt tiếng');
+    },
+  },
+  play: {
+    update(dt) {
+      const s = state; if (pressed('KeyP') || pressed('Escape') || inBox(B.pause())) { to('pause'); return; }
+      if (!s.open && (pressed('KeyX') || inBox(B.bomb()))) { blast(); tap = null; } if (!s.open && s.met && (pressed('KeyN') || inBox(B.next()))) { endLevel(); return; }
+      playUpdate(dt);
+    },
+    draw() {
+      drawPlay(true); const s = state;
+      if (s.open) return;
+      if (s.banner > 0) { ctx.globalAlpha = Math.min(1, s.banner * 4); label(`Màn ${s.level} · ${CONTINENTS[s.c].name}`, W / 2, H * .44, 50, '#ffffff', INK); label(`Kiếm đủ ${num(s.goal)} xu trong ${Math.round(s.time)} giây`, W / 2, H * .44 + 84, 34); ctx.globalAlpha = 1; }
+      else if (save.runs <= 1 && s.level === 1 && s.dropped < 2 && s.hook.mode === 'swing') { // a hand shows the tap
+        const y = H * .62 + Math.sin(s.t * 6) * 12; ctx.save(); ctx.translate(W / 2, y); ctx.rotate(-.2); tapHand(ctx); ctx.restore(); label('Móc chỉ vào hộp quà thì chạm!', W / 2, H * .62 + 150, 36, INK, '#ffef5c');
+      }
+    },
+  },
+  pause: {
+    update() {
+      if (isMute(B.third())) { setMuted(!muted); return; } if (inBox(B.second())) { album = { page: state.c, back: 'pause' }; to('album'); return; } if (wantsGift()) { openShop('pause'); return; }
+      if (pressed('KeyP') || pressed('Escape') || go() || tap) to('play');
+    },
+    draw() { drawPlay(false); shade(.72); text('Tạm dừng', W / 2, H * .38, 76, '#ffffff'); text('Chuyến bay tạm hoãn vì lý do cá nhân', W / 2, H * .38 + 76, 30, '#ffffff'); button(B.main(), 'ĐÀO TIẾP', 54); soft(B.second(), 'Bộ tem'); giftBtn(); soft(B.third(), muted ? 'Bật tiếng' : 'Tắt tiếng'); },
+  },
+  store: { // between levels
+    update(dt) {
+      const s = state; sceneT += dt; s.t += dt; if (sceneT < .5) return;
+      const i = GOODSINFO.findIndex((g, i) => inBox(goodsBuy(i)) || pressed('Digit' + (i + 1)));
+      if (i >= 0) { const k = GOODSINFO[i][0], c = price(k); if (taken(k)) return; if (s.purse < c) { tone(170, .2, 'sine', .4); return; } s.purse -= c; if (k === 'bomb') s.bombs++; if (k === 'drink') s.buyDrink = true; if (k === 'time') s.buyTime = true; tone(700, .1, 'triangle', .35); later(.08, () => tone(930, .15, 'triangle', .35)); events.push('buy:' + k); return; }
+      if (go() || inBox(B.main())) beginLevel(s.level + 1);
+    },
+    draw() {
+      const s = state; clear(PAPER); ctx.fillStyle = '#17385c'; ctx.fillRect(0, 0, W, 190); text(`Qua màn ${s.level}!`, W / 2, 62, 62, '#ffffff'); text(`Kiếm được ${num(s.earned)} xu · ${s.fresh.length} tem mới`, W / 2, 134, 30, '#ffe45c');
+      text('Cửa hàng miễn thuế', W / 2, 238, 44, INK); text('Miễn thuế chứ không miễn phí', W / 2, 286, 26, '#4b6478'); label(`Ví: ${num(s.purse)} xu`, W / 2, 334, 32, INK, '#ffd23f');
+      GOODSINFO.forEach(([k, n, d], i) => { const r = goodsRow(i), b = goodsBuy(i), c = price(k), ok = s.purse >= c && !taken(k); rr(ctx, r.x, r.y, r.w, r.h, 28, '#ffffff'); ctx.strokeStyle = '#d5dfe6'; ctx.lineWidth = 3; ctx.stroke(); at(ctx, r.x + 72, r.y + 72, 1.05, GOODS[k]); text(n + (k === 'bomb' ? ` (có ${s.bombs})` : ''), r.x + 140, r.y + 48, 33, INK, 'left'); text(k === 'time' ? `Màn sau thêm ${tune.time_extra} giây` : d, r.x + 140, r.y + 94, 24, '#4b6478', 'left');
+        if (ok) button(b, `${num(c)} xu`, 30); else button(b, taken(k) ? 'Đã mua' : `${num(c)} xu`, 28, '#dfe6ea', '#c2ced5', '#4b6478'); });
+      const y = H - 372; text(`Màn ${s.level + 1} · ${CONTINENTS[placeOf(s.level + 1)].name} · cần ${num(goalOf(s.level + 1))} xu`, W / 2, y, 32, INK); text('Tiêu ở đây không ảnh hưởng số xu cần của màn sau', W / 2, y + 42, 23, '#4b6478'); button(B.main(), 'BAY TIẾP', 54);
+    },
+  },
+  over: {
+    update(dt) {
+      sceneT += dt; state.t += dt; if (sceneT < .6) return; // a late tap never skips it
+      if (inBox(B.second()) || pressed('KeyA')) { album = { page: state.c, back: 'over' }; to('album'); return; } if (wantsGift()) { openShop('over'); return; } if (inBox(B.third())) { reset(); to('title'); return; }
+      if (go() || pressed('KeyR') || inBox(B.main())) start();
+    },
+    draw() {
+      const s = state, f = [...s.fresh].sort((a, b) => b.rar - a.rar), show = f.slice(0, 10), have = balance(); drawPlay(false); shade(.6); rr(ctx, 36, 100, W - 72, H - 420, 40, PAPER);
+      text(s.time > 0 ? 'Hết đồ, thiếu tiền!' : 'Hết giờ, thiếu tiền!', W / 2, 168, 56, INK); text(`Màn ${s.level}: ${num(s.earned)} / ${num(s.goal)} xu, thiếu ${num(s.goal - s.earned)}`, W / 2, 236, 31, '#b3202e'); text('Chuyến bay hạ cánh sớm hơn dự kiến.', W / 2, 284, 26, '#4b6478');
+      label(s.record ? `Kỷ lục mới: qua ${save.best} màn!` : `Kỷ lục: qua ${save.best} màn`, W / 2, 344, 32, INK, s.record ? '#ffef5c' : '#dfe6ea');
+      text(f.length ? `${f.length} tem mới` : 'Ván này chưa có tem mới', W / 2, 414, 36, INK); show.forEach((k, i) => { const n = Math.min(5, show.length - Math.floor(i / 5) * 5), x = W / 2 + (i % 5 - (n - 1) / 2) * 124, y = 500 + Math.floor(i / 5) * 148; stamp(ctx, k, x, y, 48); const z = Math.min(22, 22 * 116 / (ctx.font = `800 22px ${FONT}`, ctx.measureText(k.name).width)); text(k.name, x, y + 66, z, INK); }); if (!f.length) at(ctx, W / 2, 530, 1.6, sock);
+      const y = H - 440; label(`Điểm đổi quà: ${num(have)}${have > s.points ? ` (+${num(have - s.points)})` : ''}`, W / 2, y, 30, INK, '#ffef5c'); text(`${save.cards.length}/86 tem · ${whole()}/5 châu`, W / 2, y + 50, 26, INK); text(playsText(), W / 2, y + 88, 25, '#4b6478');
+      mainBtn('ĐÀO VÁN NỮA', 48); soft(B.second(), 'Bộ tem'); giftBtn(); soft(B.third(), 'Màn đầu');
+    },
+  },
+  album: {
+    update() { const n = CONTINENTS.length; if (pressed('ArrowRight') || inBox(B.after())) album.page = (album.page + 1) % n; else if (pressed('ArrowLeft') || inBox(B.prev())) album.page = (album.page + n - 1) % n; else if (pressed('Escape') || pressed('KeyA') || go() || inBox(B.close())) { to(album.back); if (scene === 'over') sceneT = 1; } },
+    draw() {
+      const ci = album.page, c = CONTINENTS[ci], m = members(ci), cols = m.length > 15 ? 4 : 3, rows = Math.ceil(m.length / cols), top = 166, ch = Math.min((H - top - 150) / rows, 220), cw = (W - 24) / cols, r = Math.min(cw * .36, (ch - 40) / 2);
+      clear(PAPER); ctx.fillStyle = c.land; ctx.fillRect(0, 0, W, 146); text(c.name, W / 2, 56, 54, INK); text(owned(ci) === m.length ? `Đủ cả châu! +${tune.points_continent} điểm` : `${owned(ci)}/${m.length} tem · đủ cả châu +${tune.points_continent} điểm`, W / 2, 112, 28, INK);
+      m.forEach((k, i) => { const x = 12 + cw * (i % cols + .5), y = top + ch * Math.floor(i / cols) + r, got = has(k); if (!got) ctx.globalAlpha = .2; stamp(ctx, k, x, y, r); ctx.globalAlpha = 1; if (!got) { const w = r * .3 * (k.rar + 1) + r * .34; rr(ctx, x - w / 2, y - r * .3, w, r * .42, r * .2, RARITY[k.rar].color); stars(ctx, x, y - r * .08, r * .12, k.rar + 1, '#ffffff'); } ctx.font = `800 23px ${FONT}`; text(k.name, x, y + r + 17, Math.min(23, 23 * (cw - 8) / ctx.measureText(k.name).width), got ? INK : '#5b7480'); });
+      soft(B.prev(), ''); soft(B.after(), ''); let b = B.prev(); poly(ctx, [b.x + 62, b.y + 24, b.x + 34, b.y + 45, b.x + 62, b.y + 66], INK); b = B.after(); poly(ctx, [b.x + 38, b.y + 24, b.x + 66, b.y + 45, b.x + 38, b.y + 66], INK); button(B.close(), 'Đóng', 38);
+    },
+  },
+  results: { // all 86: shown once, then the run goes on
+    update(dt) { sceneT += dt; state.t += dt; if (sceneT > 1 && (go() || tap)) to(state.next || 'title'); },
+    draw() { world(state.c, state.t); shade(.45); const y = H * .46; [...COUNTRIES].forEach((k, i) => { const a = i * 2.4 + state.t * .15, q = 34 * Math.sqrt(i + 1); stamp(ctx, k, W / 2 + Math.cos(a) * q, y + Math.sin(a) * q * 1.15, 26); }); burst(W / 2, y, state.t / 2 % 1, 40, 420, '#ffd23f'); ctx.globalAlpha = 1; label('Đủ 86 tem!', W / 2, 110, 66, INK, '#ffef5c'); label('Lần này không trễ chuyến nào.', W / 2, 200, 32); button(B.main(), 'BAY TIẾP', 54); },
+  },
+};
+
+// ---- Loop: fixed step, frame time clamped ---------------------------------------------
+function step() {
+  for (const q of queue.splice(0)) { q.s -= STEP; if (q.s <= 0) q.f(); else queue.push(q); }
+  if (pressed('KeyM')) { setMuted(!muted); hit.delete('KeyM'); } // everywhere; the buttons do the same by touch
+  scenes[scene].update(STEP); hit.clear(); tap = null;
+}
+let last, acc = 0, ALPHA = 1; // ALPHA: how far the frame is between the last two steps
+function tick() {
+  const now = clock.now();
+  acc += Math.min(now - last, 0.25); last = now; // a stall never fast-forwards the game
+  while (acc >= STEP) { step(); acc -= STEP; }
+  ALPHA = acc / STEP; // draw between steps, so the view never judders
+  drawFrame();
+}
+function drawFrame() { scenes[scene].draw(); }
+function frame() { requestAnimationFrame(frame); tick(); } // asked for first: one bad frame never stops the game
+// A headless browser on a time budget runs timers but almost no animation frames: a timer
+// ticks when no frame has come for 100 ms on a visible page; a hidden tab stays paused.
+function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
+
+// ---- What a check can read and drive (?manual=1 stops the loop; players never see it) ----
+window.game = {
+  get scene() { return scene; },
+  get state() { return state; },
+  press(code) { hit.add(code); },
+  tap(x, y) { tap = { x, y }; },
+  hold(code, on) { on ? down.add(code) : down.delete(code); },
+  get events() { return events; }, // the loop steps; a check empties it
+  step(n = 1, draw = true, alpha = 1) {
+    for (let i = 0; i < n; i++) step();
+    if (draw) { ALPHA = alpha; drawFrame(); }
+  },
+};
+
+load(); reset();
+scene = params.get('scene') || 'title';
+last = clock.now();
+if (params.get('manual') === '1') drawFrame();
+else { requestAnimationFrame(frame); setInterval(timer, 50); }
+</script>
+</body>
+</html>
