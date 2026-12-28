@@ -6,7 +6,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Đào Báu Vật 86</title>
+<title>Vớt Hàng 86</title>
 <style>
   html, body { margin: 0; height: 100%; background: #17263a; overflow: hidden; overscroll-behavior: none; }
   body { font-variant-numeric: tabular-nums; }
@@ -33,8 +33,8 @@ const STEP = 1 / 60;            // simulation step in seconds; motion is per sec
 const W = 720; let H = 1280;     // portrait; fit() makes H taller on a tall phone
 const PIXEL = false;            // pixel looks: whole-number scale, no smoothing
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-const TITLE = 'Đào Báu Vật 86';
-const CONTROLS = 'Chạm để thả móc (máy tính: phím cách, X: thuốc nổ)';
+const TITLE = 'Vớt Hàng 86';
+const CONTROLS = 'Chạm để thả móc (máy tính: phím cách, X: cắt dây)';
 const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 }; // a check may inject one
 const CHEAP = params.get('render') === 'cheap'; // a headless shot or check: 3D draws cheap; players never see it
 let seed;
@@ -109,7 +109,7 @@ function tone(freq, dur, type = 'square', vol = 0.3) {
 
 // ---- Progress, kept on this device ------------------------------------------------------
 // A prize needs all of this on a server: a save on the player's own machine can be edited.
-const KEY = 'dao-bau-vat-86-v1', GAME_ID = 'g3';
+const KEY = 'dao-bau-vat-86-v1' /* the first name, kept so nobody loses stamps */, GAME_ID = 'g3';
 const RNAME = ['common', 'rare', 'epic', 'legendary', 'mythic'], by = (k, r) => tune[k + '_' + RNAME[r]]; // a rarity's own value
 let save;
 function blank() { return { cards: [], runs: 0, best: 0, done: false, salt: Date.now() % 1e9 }; }
@@ -134,16 +134,16 @@ const NAME = { x: 90, y: 95, w: 540, h: 150 };
 // ---- Flight trouble: what each is called, and what the loudspeaker says --------------------
 const SAY = {
   delay: ['TRỄ CHUYẾN', ['Chuyến bay trễ 15 phút. 15 phút này kéo dài 3 tiếng.', 'Máy bay đã sẵn sàng, chỉ thiếu mỗi máy bay.', 'Lý do trễ: chuyến trước trễ. Lý do chuyến trước trễ: xem lại câu đầu.', 'Quý khách cứ bình tĩnh, phi công cũng đang kẹt xe.', 'Giờ bay mới: lát nữa. Lát nữa là khi nào: lát nữa báo.', 'Bù cho quý khách một chai nước và một lời xin lỗi còn nguyên tem.', 'Chuyến bay đúng giờ. Giờ của hãng, không phải giờ của quý khách.', 'Ngồi thêm chút nữa là quý khách được tính là nhân viên sân bay.']],
-  gate: ['ĐỔI GATE', ['Từ cổng 1 sang cổng 86. Mời quý khách chạy bộ.', 'Cổng mới ở ngay đầu kia sân bay. Chúc quý khách khoẻ chân.', 'Lại đổi cổng. Lần này là thật. Chắc vậy.', 'Mọi thứ vừa đổi chỗ, trừ cái ghế quý khách mới tìm được.', 'Cổng cũ rất nhớ quý khách. Cổng mới chưa biết quý khách là ai.', 'Đi thẳng, rẽ trái, rẽ trái, rẽ trái. Vâng, là chỗ cũ.', 'Hôm nay quý khách đủ mười nghìn bước rồi, khỏi tập nữa.', 'Các hộp quà cũng vừa được mời sang cổng khác.']],
-  swap: ['ĐỔI CHUYẾN', ['Quý khách đi biển đã được chuyển sang đi núi.', 'Vé cũ hết hạn, vé mới hên xui.', 'Hãng tặng quý khách một bất ngờ không hoàn lại.', 'Bay thẳng nay thành bay thẳng qua bốn điểm dừng.', 'Trong hộp này có một hộp khác. Hãng cũng bất ngờ.', 'Ghế cửa sổ của quý khách nay là ghế gần người có ghế cửa sổ.', 'Chuyến mới bay sớm hơn. Sớm hơn cả lúc quý khách biết tin.', 'Đổi chuyến miễn phí. Phí đổi ý thì tính riêng.']],
-  cancel: ['HUỶ CHUYẾN', ['Hành trình đã bị huỷ. Cảm ơn quý khách đã dậy từ 3 giờ sáng.', 'Chuyến bay bị huỷ. Phí huỷ thì vẫn còn.', 'Tin vui: quý khách không còn sợ trễ chuyến nữa.', 'Bay hôm nay không được, bay màu thì được.', 'Chuyến đi bị huỷ, ảnh check-in sân bay vẫn dùng được.', 'Tiền vé sẽ hoàn trong 7 ngày. Hãng không nói 7 ngày nào.', 'Kỳ nghỉ của quý khách đã được nghỉ.', 'Hộp này trống. Như lịch bay hôm nay.']],
+  gate: ['ĐỔI GATE', ['Từ cổng 1 sang cổng 86. Mời quý khách chạy bộ.', 'Cổng mới ở ngay đầu kia sân bay. Chúc quý khách khoẻ chân.', 'Lại đổi cổng. Lần này là thật. Chắc vậy.', 'Mọi thứ vừa đổi chỗ, trừ cái ghế quý khách mới tìm được.', 'Cổng cũ rất nhớ quý khách. Cổng mới chưa biết quý khách là ai.', 'Đi thẳng, rẽ trái, rẽ trái, rẽ trái. Vâng, là chỗ cũ.', 'Hôm nay quý khách đủ mười nghìn bước rồi, khỏi tập nữa.', 'Các kiện hàng cũng vừa được mời sang cổng khác.']],
+  swap: ['ĐỔI CHUYẾN', ['Quý khách đi biển đã được chuyển sang đi núi.', 'Vé cũ hết hạn, vé mới hên xui.', 'Hãng tặng quý khách một bất ngờ không hoàn lại.', 'Bay thẳng nay thành bay thẳng qua bốn điểm dừng.', 'Trong thùng này có một thùng khác. Hãng cũng bất ngờ.', 'Ghế cửa sổ của quý khách nay là ghế gần người có ghế cửa sổ.', 'Chuyến mới bay sớm hơn. Sớm hơn cả lúc quý khách biết tin.', 'Đổi chuyến miễn phí. Phí đổi ý thì tính riêng.']],
+  cancel: ['HUỶ CHUYẾN', ['Hành trình đã bị huỷ. Cảm ơn quý khách đã dậy từ 3 giờ sáng.', 'Chuyến bay bị huỷ. Phí huỷ thì vẫn còn.', 'Tin vui: quý khách không còn sợ trễ chuyến nữa.', 'Bay hôm nay không được, bay màu thì được.', 'Chuyến đi bị huỷ, ảnh check-in sân bay vẫn dùng được.', 'Tiền vé sẽ hoàn trong 7 ngày. Hãng không nói 7 ngày nào.', 'Kỳ nghỉ của quý khách đã được nghỉ.', 'Thùng này trống. Như lịch bay hôm nay.']],
   lost: ['THẤT LẠC HÀNH LÝ', ['Đã tìm thấy hành lý: một chiếc tất. Chiếc kia đang ở Iceland.', 'Vali của quý khách đi du lịch riêng rồi.', 'Vali giống hệt, chỉ khác là của người khác.', 'Hành lý đã đến nơi. Chỉ là không phải nơi này.', 'Vali vừa gửi bưu thiếp về, nói là ở đó vui lắm.', 'Băng chuyền quay 86 vòng, vali vẫn ngại chưa ra.', 'Quý khách tả vali màu đen có bánh xe. Vâng, chúng tôi có 400 cái.', 'Tất một chiếc, hợp với người đi một chân.']],
   heavy: ['QUÁ CÂN HÀNH LÝ', ['Quá 0,1 cân. Mời quý khách mặc hết quần áo vào người.', 'Mẹ gửi thêm chục cân khoai. Phạt tiền.', 'Cái cân xin nghỉ việc sau khi gặp vali này.', 'Bên trong toàn đồ phòng khi cần. Không cần cái nào.', 'Đi ba ngày, mang mười hai đôi giày. Cân không phán xét, cân chỉ tính tiền.', 'Hành lý xách tay mà ba người xách.', 'Phí quá cân đắt hơn cái vali. Quý khách có muốn bỏ lại vali không?', 'Móc câu yêu cầu được trả lương tăng ca.']],
 };
-const CHEER = ['Tem thật, chuyến đi thì tưởng tượng.', 'Hộ chiếu chưa có dấu, nhưng tem thì có rồi.', 'Đi du lịch kiểu này khỏi xin nghỉ phép.', 'Gửi về nhà nhé, đừng gửi cho người yêu cũ.', 'Tem không dùng để dán lên vali quá cân.', 'Tới nơi an toàn, hành lý thì chưa rõ.', 'Đẹp vậy mà trước giờ nằm dưới đất.', 'Không trễ, không huỷ, không đổi gate. Hiếm lắm đấy.', 'Đã đặt chân tới đây. Bằng móc.', 'Vé máy bay mấy triệu, tem này mấy xu.', 'Liếm nhẹ thôi, tem sưu tầm đấy.', 'Chụp ảnh đi, kẻo lát nữa đổi chuyến.', 'Bạn bè sẽ ghen tị. Khoảng ba giây.', 'Hướng dẫn viên hôm nay là một cái móc.', 'Mang tem này ra sân bay vẫn phải xếp hàng.', 'Mở hộp ra tem, không ra hoá đơn. Mừng quá.'];
+const CHEER = ['Tem thật, chuyến đi thì tưởng tượng.', 'Hộ chiếu chưa có dấu, nhưng tem thì có rồi.', 'Đi du lịch kiểu này khỏi xin nghỉ phép.', 'Gửi về nhà nhé, đừng gửi cho người yêu cũ.', 'Tem không dùng để dán lên vali quá cân.', 'Tới nơi an toàn, hành lý thì chưa rõ.', 'Đẹp vậy mà trước giờ nằm dưới biển.', 'Không trễ, không huỷ, không đổi gate. Hiếm lắm đấy.', 'Đã đặt chân tới đây. Bằng móc.', 'Vé máy bay mấy triệu, tem này mấy xu.', 'Liếm nhẹ thôi, tem sưu tầm đấy.', 'Chụp ảnh đi, kẻo lát nữa đổi chuyến.', 'Bạn bè sẽ ghen tị. Khoảng ba giây.', 'Hướng dẫn viên hôm nay là một cái móc.', 'Mang tem này ra sân bay vẫn phải xếp hàng.', 'Ngâm nước biển mà tem chưa bong. Hàng xịn đấy.'];
 const AGAIN = ['Có rồi mà vẫn vui. Đổi ra xu nhé.', 'Tem này quen quen. Đổi ra xu.', 'Đi lại chốn cũ, được hoàn xu.', 'Trùng tem còn hơn trùng ghế.', 'Con tem thứ hai để dành cho hàng xóm. Hàng xóm xin lấy xu.', 'Lại gặp nhau rồi. Lần này trả tiền.'];
 const KINDS = Object.keys(SAY);
-const IDLE = ['Hộp nào cũng giống hộp nào. Hãng cam kết.', 'Hộp nhỏ, hộp sâu, hộp biết chạy: tem càng hiếm.', 'Xin quý khách trông chừng hành lý và ước mơ.', 'Kéo nặng tay? Có thể là quà. Có thể là khoai của mẹ.'];
+const IDLE = ['Kiện nào cũng giống kiện nào. Hãng cam kết.', 'Kiện nhỏ, kiện chìm sâu, kiện biết bơi: tem càng hiếm.', 'Quý khách làm rơi hàng, xin đừng nhảy theo.', 'Kéo nặng tay? Có thể là tem. Có thể là khoai của mẹ.'];
 function line1(key, all) { // one line at a time from a shuffled pile, so none comes back until all were read
   const b = state.bags; if (!b[key] || !b[key].length) { b[key] = all.map((_, i) => i); for (let i = b[key].length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [b[key][i], b[key][j]] = [b[key][j], b[key][i]]; } } return all[b[key].pop()];
 }
@@ -221,7 +221,7 @@ function closeBox(o) {
   if (i.kind === 'gate') { s.shake = .35; for (const o of s.items) { const q = spot(o.r, o.lo, o.hi, o); if (q) { o.move = { x: o.x, y: o.y, t: 0 }; o.x = q.x; o.y = q.y; } } }
   if (i.kind === 'swap') openBox(rng() < .6 ? pickStamp(Math.min(2, pickTier(s.level)), new Set()) : trouble(['lost', 'heavy', 'cancel'][Math.floor(rng() * 3)]), o.n + 3); // a box inside the box
 }
-function blast() { const s = state, h = s.hook; if (!h.load || s.bombs < 1) return; const p = tip(h, 24 + h.load.r * .6); s.bombs--; h.load = null; s.shake = .3; boom(p.x, p.y, '#ff9f43', 26, 190); pop('Sẽ không bao giờ biết trong hộp có gì', W / 2, clamp(p.y, 420, H - 260), '#ffffff'); tone(90, .4, 'sawtooth', .5); later(.05, () => tone(60, .5, 'sine', .6)); events.push('blast'); }
+function blast() { const s = state, h = s.hook; if (!h.load || s.bombs < 1) return; const p = tip(h, 24 + h.load.r * .6); s.bombs--; h.load = null; s.shake = .3; boom(p.x, p.y, '#bfeaf5', 18, 130); pop('Sẽ không bao giờ biết trong thùng có gì', W / 2, clamp(p.y, 420, H - 260), '#ffffff'); tone(1300, .06, 'square', .25); later(.09, () => tone(240, .4, 'sine', .4)); events.push('blast'); }
 function endLevel() {
   const s = state; s.purse += s.earned; if (s.level > save.best && s.earned >= s.goal) { save.best = s.level; s.record = true; } store();
   s.won = s.earned >= s.goal; events.push(s.won ? 'level' : 'lost');
@@ -237,6 +237,7 @@ function playUpdate(dt) {
     if (i.move && (i.move.t += dt / .5) >= 1) i.move = null;
     if (i.run) { i.x += i.dir * i.run * dt; if (i.x < i.r + 14) { i.x = i.r + 14; i.dir = 1; } if (i.x > W - i.r - 14) { i.x = W - i.r - 14; i.dir = -1; } }
   }
+  const wet = tip(h, 22).y > SURF;
   if (h.mode === 'swing') {
     h.ph += (tune.swing_speed + tune.swing_growth * (s.level - 1)) * dt; h.a = Math.sin(h.ph) * tune.swing_angle * Math.PI / 180;
     if (pressed('Space') || pressed('ArrowDown') || tap) { h.mode = 'down'; s.dropped++; tone(520, .1, 'sine', .3); later(.05, () => tone(380, .14, 'sine', .3)); }
@@ -248,6 +249,7 @@ function playUpdate(dt) {
     if (Math.floor(h.len / 46) !== Math.floor((h.len + 6) / 46) && h.load && h.load.w > 3) tone(120, .03, 'square', .06);
     if (h.len <= REST) { h.len = REST; h.mode = 'swing'; const l = h.load; h.load = null; if (l) deliver(l); }
   }
+  if (h.mode !== 'swing' && tip(h, 22).y > SURF !== wet) { boom(tip(h, 22).x, SURF, '#bfeaf5', 10, h.load ? 90 : 55); tone(wet ? 420 : 300, .12, 'sine', .2); later(.05, () => tone(wet ? 560 : 210, .12, 'sine', .14)); } // in or out of the water
   const waits = s.banner > 0 || (save.runs <= 1 && s.level === 1 && !s.dropped); // the clock starts after the banner, and on the very first level after the first drop
   if (!waits) { const was = Math.ceil(s.time); s.time -= dt; if (Math.ceil(s.time) !== was && s.time < 5 && s.time > 0) tone(760, .07, 'square', .15); }
   if (s.time <= 0 || (h.mode === 'swing' && !s.open && !s.items.length)) endLevel();
@@ -264,20 +266,25 @@ function burst(x, y, p, n, dist, c) {
     ctx.save(); ctx.globalAlpha = 1 - p; ctx.translate(x + Math.cos(a) * q, y + Math.sin(a) * q); ctx.rotate(a + p * 5); rr(ctx, -9, -6, 18, 12, 3, [c, '#ffffff', '#ffef5c'][i % 3]); ctx.restore();
   }
 }
-function world(ci, t) { // sky, landmarks, and a dark ground so everything in it stands out
-  const c = CONTINENTS[ci], sea = '#' + c.sea.map(v => v.toString(16).padStart(2, '0')).join(''), g = ctx.createLinearGradient(0, 0, 0, SURF), m = members(ci);
-  g.addColorStop(0, mix(sea, '#ffffff', .15)); g.addColorStop(1, mix(sea, '#fff6d8', .8)); clear(sea); ctx.fillStyle = g; ctx.fillRect(0, 0, W, SURF);
+const waveY = (x, t) => SURF + Math.sin(x * .021 + t * 1.7) * 5 + Math.sin(x * .047 - t * 1.1) * 3;
+function world(ci, t) { // sky, islands on the horizon, then the sea getting darker with depth
+  const c = CONTINENTS[ci], sea = '#' + c.sea.map(v => v.toString(16).padStart(2, '0')).join(''), g = ctx.createLinearGradient(0, 0, 0, SURF), d = ctx.createLinearGradient(0, SURF, 0, H), m = members(ci);
+  g.addColorStop(0, mix(sea, '#ffffff', .15)); g.addColorStop(1, mix(sea, '#fff6d8', .8)); clear(sea); ctx.fillStyle = g; ctx.fillRect(0, 0, W, SURF + 10);
   cloud(ctx, (t * 9) % 900 - 90, 150, .9, .85); cloud(ctx, (t * 6 + 480) % 900 - 90, 235, .7, .8);
-  motif(ctx, m[0].motif, 62, SURF, 92); motif(ctx, m[m.length - 1].motif, 652, SURF, 108); motif(ctx, m[2].motif, 180, SURF, 62); motif(ctx, m[3].motif, 545, SURF, 66);
-  for (let j = 0; j < 5; j++) { // layers of earth
-    const y = SURF + (H - SURF) * [0, .14, .36, .6, .82][j]; ctx.fillStyle = mix(c.dark, '#231738', .4 + j * .11); ctx.beginPath(); ctx.moveTo(0, H); ctx.lineTo(0, y + (j ? 14 * Math.sin(j) : 0));
-    for (let x = 0; x <= W; x += 60) ctx.lineTo(x, y + (j ? 12 * Math.sin(x * .013 + j * 2) : 0)); ctx.lineTo(W, H); ctx.fill();
-  }
-  for (let i = 0; i < 46; i++) { const x = hash(i + ci * 50) * W, y = SURF + 40 + hash(i + 200) * (H - SURF - 60), r = 3 + hash(i + 9) * 7; ctx.save(); ctx.translate(x, y); ctx.rotate(hash(i) * 6); poly(ctx, [-r, 0, -r * .3, -r * .7, r, -r * .2, r * .4, r * .7], 'rgba(255,255,255,.09)'); ctx.restore(); }
-  rr(ctx, -10, SURF - 6, W + 20, 24, 0, c.land); ctx.fillStyle = c.land; for (let x = 8; x < W; x += 30) { ctx.beginPath(); ctx.ellipse(x, SURF + 17, 16, 9 + hash(x) * 6, 0, 0, 7); ctx.fill(); }
+  for (const [x, w] of [[112, 150], [606, 158]]) { ctx.beginPath(); ctx.ellipse(x, SURF + 4, w, 26, 0, Math.PI, 0); ctx.fillStyle = '#ffe9b8'; ctx.fill(); ctx.beginPath(); ctx.ellipse(x, SURF, w * .86, 25, 0, Math.PI, 0); ctx.fillStyle = c.land; ctx.fill(); }
+  motif(ctx, m[0].motif, 62, SURF - 16, 84); motif(ctx, m[m.length - 1].motif, 652, SURF - 16, 98); motif(ctx, m[2].motif, 176, SURF - 14, 56); motif(ctx, m[3].motif, 556, SURF - 14, 58);
+  d.addColorStop(0, mix(sea, '#0b5c8a', .45)); d.addColorStop(.35, mix(sea, '#0a3a6b', .72)); d.addColorStop(1, '#0b1c3f');
+  const top = o => { ctx.beginPath(); ctx.moveTo(0, H); for (let x = 0; x <= W; x += 24) ctx.lineTo(x, waveY(x, t) + o); ctx.lineTo(W, H); ctx.closePath(); };
+  top(-5); ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fill(); top(2); ctx.fillStyle = d; ctx.fill();
+  for (let i = 0; i < 4; i++) { const x = 60 + i * 190 + Math.sin(t * .3 + i) * 24; poly(ctx, [x, SURF + 14, x + 54, SURF + 14, x - 40, H * .74, x - 150, H * .74], 'rgba(255,255,255,.045)'); } // light from above
+  for (let i = 0; i < 9; i++) { const q = i % 2 ? 1 : -1, x = ((hash(i + ci * 9) * 900 + q * t * (14 + hash(i) * 16)) % 900 + 900) % 900 - 90, y = SURF + 90 + hash(i + 50) * (H - SURF - 330), z = 9 + hash(i + 3) * 9; ctx.beginPath(); ctx.ellipse(x, y, z, z * .5, 0, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.fill(); poly(ctx, [x - q * z * .8, y, x - q * z * 1.6, y - z * .5, x - q * z * 1.6, y + z * .5], 'rgba(255,255,255,.1)'); }
+  for (let i = 0; i < 16; i++) { const span = H - SURF - 60, y = H - 40 - (hash(i) * span + t * (22 + hash(i + 8) * 26)) % span; ctx.beginPath(); ctx.arc(hash(i + 30) * W + Math.sin(t * 2 + i) * 7, y, 2 + hash(i + 4) * 5, 0, 7); ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 2; ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(0, H); for (let x = 0; x <= W; x += 40) ctx.lineTo(x, H - 150 + Math.sin(x * .012 + ci) * 16); ctx.lineTo(W, H); ctx.closePath(); ctx.fillStyle = mix(c.land, '#14264d', .62); ctx.fill();
+  for (let i = 0; i < 11; i++) { const x = 20 + i * 69 + hash(i + ci) * 26, y = H - 138, h = 34 + hash(i + 5) * 50, w = Math.sin(t * 1.3 + i) * 11; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x - 10, y - h * .5, x + w, y - h); ctx.strokeStyle = i % 3 ? mix('#2f9e64', '#14264d', .45) : mix(c.land, '#14264d', .35); ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.stroke(); }
 }
-function thing(i, x, y, a = 0) { // every one of them is a box
-  if (i.run) for (const d of [-1, 1]) { const q = Math.sin(state.t * 16 + d) * i.r * .3; line(ctx, [x + d * i.r * .35, y + i.r * .8, x + d * i.r * .35 + q, y + i.r * 1.4, x + d * i.r * .35 + q + i.dir * i.r * .3, y + i.r * 1.4], '#ffffff', 4); }
+function thing(i, x, y, a = 0, up = false) { // every one of them is cargo; the fast ones ride on somebody's back
+  if (i.run && !up) at(ctx, x, y + i.r * 1.25, i.r / 34, g => { g.scale(i.dir, 1); swimmer(g, i.tier === 4, state.t); });
+  if (!up && y < TOP + 170) for (const d of [-1, 1]) at(ctx, x, y, i.r / 50, g => { rr(g, d * 52 - 11, 6, 22, 36, 10, '#ff7a1a'); rr(g, d * 52 - 11, 20, 22, 7, 0, '#ffffff'); }, a); // floats, near the top
   at(ctx, x, y, i.r / 50, g => box(g, i.n), a);
 }
 function drawOpen(o) {
@@ -287,7 +294,7 @@ function drawOpen(o) {
   if (i.k) { const q = RARITY[i.k.rar]; label(o.dup ? `${q.name} · có rồi` : `${q.name} · +${POINTS()[i.k.rar]} điểm`, W / 2, y - 250, 40, '#ffffff', q.color); stamp(ctx, i.k, W / 2, y - 25, 178 * p); label(o.dup ? i.k.name : `Tem mới: ${i.k.name}!`, W / 2, top - 10, 44, INK, o.dup ? '#ffffff' : '#ffef5c'); }
   else { at(ctx, W / 2, y - 45, 3.3 * p, TROUBLE[i.kind], Math.sin(t * 5) * .06); if (i.kind === 'lost') at(ctx, W / 2 + 215, y - 70 - Math.sin(Math.min(1, t * 2) * 1.57) * 50, 1.6, sock, Math.sin(t * 9) * .3); rr(ctx, 30, top - 48, W - 60, 76, 14, '#0f1b2b'); flaps(o.name, t, 44, top - 40, W - 88, 40); }
   const r = wrap(o.line, W - 150, 34); rr(ctx, 40, top + 44, W - 80, 52 + r.length * 46, 28, PAPER); r.forEach((q, j) => text(q, W / 2, top + 92 + j * 46, 34, INK)); const b = top + 142 + r.length * 46;
-  if (o.v) label(`${o.v > 0 ? '+' : ''}${num(o.v)} xu`, W / 2, b, 38, o.v > 0 ? INK : '#ffffff', o.v > 0 ? '#ffd23f' : '#b3202e'); else label('Còn một hộp nữa bên trong!', W / 2, b, 32, INK, '#ffd23f'); if (t > tune.read_time) label('Đọc xong thì chạm để đào tiếp', W / 2, H - 200 + Math.sin(t * 4) * 5, 32);
+  if (o.v) label(`${o.v > 0 ? '+' : ''}${num(o.v)} xu`, W / 2, b, 38, o.v > 0 ? INK : '#ffffff', o.v > 0 ? '#ffd23f' : '#b3202e'); else label('Còn một thùng nữa bên trong!', W / 2, b, 32, INK, '#ffd23f'); if (t > tune.read_time) label('Đọc xong thì chạm để vớt tiếp', W / 2, H - 200 + Math.sin(t * 4) * 5, 32);
 }
 function wrap(s, w, size) { ctx.font = `800 ${size}px ${FONT}`; const out = ['']; for (const p of s.split(' ')) { const q = out[out.length - 1], n = q ? q + ' ' + p : p; if (q && ctx.measureText(n).width > w) out.push(p); else out[out.length - 1] = n; } return out; }
 function flaps(s, t, x, y, w, size) { // the departures board: each letter flips a few times, then stays
@@ -319,10 +326,10 @@ function drawPlay(hud) {
   for (const i of s.items) {
     const m = i.move, k = m ? 1 - (1 - m.t) ** 3 : 1, x = m ? lerp(m.x, i.x, k) : i.x, y = m ? lerp(m.y, i.y, k) - Math.sin(k * Math.PI) * 60 : i.y;
     if (hidden(i)) { ctx.globalAlpha = .14 + .06 * Math.sin(s.t * 9); thing(i, x, y); ctx.globalAlpha = 1; continue; }
-    thing(i, x, y, m ? (1 - k) * 5 : Math.sin(s.t * 3 + i.n) * .06);
+    thing(i, x, y + (m ? 0 : Math.sin(s.t * 1.8 + i.n) * 4), m ? (1 - k) * 5 : Math.sin(s.t * 1.4 + i.n) * .1);
   }
   line(ctx, [PX, PY, p.x, p.y], INK, 7); line(ctx, [PX, PY, p.x, p.y], '#e8c98a', 3);
-  if (h.load) { const q = tip(h, 20 + h.load.r * .75); thing(h.load, q.x, q.y, -h.a + Math.sin(s.t * 12) * .05); }
+  if (h.load) { const q = tip(h, 20 + h.load.r * .75); thing(h.load, q.x, q.y, -h.a + Math.sin(s.t * 12) * .05, true); }
   claw(ctx, p.x, p.y, h.a, !!h.load); sidePlane(ctx, PX, PY - 38, s.t, h.load ? clamp((h.load.w - 2) / 6, 0, 1) : 0);
   for (const f of s.fx) if (!s.open) burst(f.x, f.y, f.t / .9, f.n, f.d, f.c);
   ctx.globalAlpha = 1; for (const f of s.pops) { ctx.globalAlpha = Math.min(1, (1.3 - f.t) * 3); label(f.s, f.x, f.y - f.t * 50, f.s.length > 12 ? 27 : 36, f.c, INK); } ctx.globalAlpha = 1;
@@ -333,12 +340,12 @@ function drawHud() {
   const w = 418, f = clamp(s.earned / s.goal, 0, 1); rr(ctx, 110, 22, w, 76, 26, 'rgba(255,255,255,.95)'); if (f > 0) rr(ctx, 116, 28, Math.max(52, (w - 12) * f), 64, 22, s.met ? '#8fe3b0' : '#ffd23f'); text(s.met ? `Đủ rồi! ${num(s.earned)} xu` : `${num(s.earned)} / ${num(s.goal)} xu`, 110 + w / 2, 61, 34, INK);
   const low = s.time < 10 && !s.met; rr(ctx, 542, 22, 158, 76, 26, low ? '#b3202e' : 'rgba(255,255,255,.95)'); at(ctx, 584, 58, .5, GOODS.time); text(Math.max(0, Math.ceil(s.time)), 654, 61, 42, low ? '#ffffff' : INK);
   drawBoard(); const b = B.bomb(), hot = h.load && h.load.w > 4 && s.bombs > 0, k = hot ? 4 + Math.sin(s.t * 9) * 4 : 0;
-  button({ x: b.x - k, y: b.y - k, w: b.w + 2 * k, h: b.h + 2 * k }, '', 0, hot ? '#ffef5c' : '#ffffff', '#b9d3dc'); ctx.globalAlpha = s.bombs ? 1 : .3; at(ctx, b.x + 46, b.y + 60, .78, GOODS.bomb); ctx.globalAlpha = 1; text(`x${s.bombs}`, b.x + 92, b.y + 62, 28, INK); text(hot ? 'Bỏ đi?' : 'Thuốc nổ', b.x + b.w / 2, b.y + 113, 21, INK);
+  button({ x: b.x - k, y: b.y - k, w: b.w + 2 * k, h: b.h + 2 * k }, '', 0, hot ? '#ffef5c' : '#ffffff', '#b9d3dc'); ctx.globalAlpha = s.bombs ? 1 : .3; at(ctx, b.x + 46, b.y + 60, .78, GOODS.bomb); ctx.globalAlpha = 1; text(`x${s.bombs}`, b.x + 92, b.y + 62, 28, INK); text(hot ? 'Bỏ đi?' : 'Cắt dây', b.x + b.w / 2, b.y + 113, 21, INK);
   if (s.met) button(B.next(), 'Qua màn', 30, '#1f7a4a', '#125232');
   if (s.open) drawOpen(s.open);
 }
 function shade(a = .6) { ctx.fillStyle = `rgba(12,30,60,${a})`; ctx.fillRect(0, 0, W, H); }
-const GOODSINFO = [['bomb', 'Thuốc nổ', 'Bỏ ngay món đang kéo'], ['drink', 'Nước tăng lực', 'Màn sau kéo nhanh hơn'], ['time', 'Thêm giờ', '']];
+const GOODSINFO = [['bomb', 'Kéo cắt dây', 'Bỏ ngay kiện đang kéo'], ['drink', 'Nước tăng lực', 'Màn sau kéo nhanh hơn'], ['time', 'Thêm giờ', '']];
 const goodsRow = i => ({ x: 36, y: 372 + i * 158, w: W - 72, h: 142 }), goodsBuy = i => { const r = goodsRow(i); return { x: r.x + r.w - 196, y: r.y + 32, w: 176, h: 72 }; };
 const taken = k => (k === 'drink' && state.buyDrink) || (k === 'time' && state.buyTime);
 
@@ -351,9 +358,9 @@ const scenes = {
     draw() {
       clear('#33475f'); const cell = (n, i, f) => { const x = 90 + i % 4 * 180, y = 100 + Math.floor(i / 4) * 182; f(x, y); text(n, x, y + 84, n.length > 13 ? 17 : 21, '#ffffff'); }; let i = 0;
       cell('Máy bay', i++, (x, y) => at(ctx, x - 2, y, .82, g => sidePlane(g, 0, 0, 0))); cell('Móc', i++, (x, y) => at(ctx, x, y - 20, 1.7, g => claw(g, 0, 0, 0, false)));
-      [1, 2, 5, 8, 11].forEach((n, q) => cell(`Hộp quà ${q + 1}`, i++, (x, y) => at(ctx, x, y, 1, g => box(g, n))));
+      [1, 2, 5, 8, 11].forEach((n, q) => cell(`Kiện hàng ${q + 1}`, i++, (x, y) => at(ctx, x, y, 1, g => box(g, n))));
       [0, 1, 2, 3, 4].forEach(r => { const k = COUNTRIES.find(k => k.rar === r && k.id !== 'nz'); cell(`${k.name}`, i++, (x, y) => stamp(ctx, k, x, y, 62)); });
-      KINDS.forEach(k => cell(SAY[k][0], i++, (x, y) => at(ctx, x, y, 1, TROUBLE[k]))); cell('Chiếc tất', i++, (x, y) => at(ctx, x, y, 1.2, sock)); GOODSINFO.forEach(([k, n]) => cell(n, i++, (x, y) => at(ctx, x, y, 1, GOODS[k])));
+      KINDS.forEach(k => cell(SAY[k][0], i++, (x, y) => at(ctx, x, y, 1, TROUBLE[k]))); cell('Rùa', i++, (x, y) => at(ctx, x - 6, y, 1.1, g => swimmer(g, false, 0))); cell('Cá mập', i++, (x, y) => at(ctx, x + 4, y, 1.1, g => swimmer(g, true, 0))); cell('Chiếc tất', i++, (x, y) => at(ctx, x, y, 1.2, sock)); GOODSINFO.forEach(([k, n]) => cell(n, i++, (x, y) => at(ctx, x, y, 1, GOODS[k])));
     },
   },
   title: {
@@ -367,11 +374,11 @@ const scenes = {
     },
     draw() {
       const t = state.t, h = state.hook, y0 = 400 - SURF; ctx.fillStyle = '#26bec8'; ctx.fillRect(0, 0, W, H); ctx.save(); ctx.translate(0, y0 + 60); world(state.c, t); ctx.restore(); const sky = CONTINENTS[state.c].sea.map(v => v.toString(16).padStart(2, '0')).join(''); ctx.fillStyle = mix('#' + sky, '#ffffff', .15); ctx.fillRect(0, 0, W, y0 + 61);
-      text('Đào Báu Vật', W / 2, 160, 100, INK); text('Hộp nào cũng bí ẩn: tem quý hay sự cố?', W / 2, 246, 33, INK);
+      text('Vớt Hàng 86', W / 2, 160, 100, INK); text('Hàng rơi xuống biển: tem quý hay sự cố?', W / 2, 246, 33, INK);
       ctx.save(); ctx.translate(0, y0 + 60); const p = tip(h); line(ctx, [PX, PY, p.x, p.y], INK, 7); line(ctx, [PX, PY, p.x, p.y], '#e8c98a', 3); claw(ctx, p.x, p.y, h.a, false); sidePlane(ctx, PX, PY - 38, t); ctx.restore();
       const y = H * .5; at(ctx, 118, y, 1.05, g => box(g, 1), -.08); at(ctx, 604, y - 5, 1.05, g => box(g, 5), .08); at(ctx, 130, y + 165, .95, g => box(g, 2), .06); at(ctx, 592, y + 165, .95, g => box(g, 11), -.06); at(ctx, 246, y + 120, .62, g => box(g, 8), .1); at(ctx, 476, y + 125, .7, TROUBLE.delay, Math.sin(t * 2) * .08); stamp(ctx, COUNTRIES.find(k => k.id === 'vn'), W / 2, y + 60, 96);
-      label(save.cards.length ? `${save.cards.length}/86 tem · ${whole()}/5 châu · kỷ lục màn ${save.best}` : 'Gắp hộp quà, mở ra tem của 86 nước!', W / 2, H - 440, 29); text(CONTROLS, W / 2, H - 376, 27, '#ffffff'); text(playsText(), W / 2, H - 330, 27, '#ffffff');
-      mainBtn(save.runs ? 'ĐÀO TIẾP' : 'ĐÀO THÔI', 54); soft(B.second(), 'Bộ tem'); giftBtn(); soft(B.third(), muted ? 'Bật tiếng' : 'Tắt tiếng');
+      label(save.cards.length ? `${save.cards.length}/86 tem · ${whole()}/5 châu · kỷ lục màn ${save.best}` : 'Vớt kiện hàng, mở ra tem của 86 nước!', W / 2, H - 440, 29); text(CONTROLS, W / 2, H - 376, 27, '#ffffff'); text(playsText(), W / 2, H - 330, 27, '#ffffff');
+      mainBtn(save.runs ? 'BAY TIẾP' : 'BAY THÔI', 54); soft(B.second(), 'Bộ tem'); giftBtn(); soft(B.third(), muted ? 'Bật tiếng' : 'Tắt tiếng');
     },
   },
   play: {
@@ -385,7 +392,7 @@ const scenes = {
       if (s.open) return;
       if (s.banner > 0) { ctx.globalAlpha = Math.min(1, s.banner * 4); label(`Màn ${s.level} · ${CONTINENTS[s.c].name}`, W / 2, H * .44, 50, '#ffffff', INK); label(`Kiếm đủ ${num(s.goal)} xu trong ${Math.round(s.time)} giây`, W / 2, H * .44 + 84, 34); ctx.globalAlpha = 1; }
       else if (save.runs <= 1 && s.level === 1 && s.dropped < 2 && s.hook.mode === 'swing') { // a hand shows the tap
-        const y = H * .62 + Math.sin(s.t * 6) * 12; ctx.save(); ctx.translate(W / 2, y); ctx.rotate(-.2); tapHand(ctx); ctx.restore(); label('Móc chỉ vào hộp quà thì chạm!', W / 2, H * .62 + 150, 36, INK, '#ffef5c');
+        const y = H * .62 + Math.sin(s.t * 6) * 12; ctx.save(); ctx.translate(W / 2, y); ctx.rotate(-.2); tapHand(ctx); ctx.restore(); label('Móc chỉ vào kiện hàng thì chạm!', W / 2, H * .62 + 150, 36, INK, '#ffef5c');
       }
     },
   },
@@ -394,7 +401,7 @@ const scenes = {
       if (isMute(B.third())) { setMuted(!muted); return; } if (inBox(B.second())) { album = { page: state.c, back: 'pause' }; to('album'); return; } if (wantsGift()) { openShop('pause'); return; }
       if (pressed('KeyP') || pressed('Escape') || go() || tap) to('play');
     },
-    draw() { drawPlay(false); shade(.72); text('Tạm dừng', W / 2, H * .38, 76, '#ffffff'); text('Chuyến bay tạm hoãn vì lý do cá nhân', W / 2, H * .38 + 76, 30, '#ffffff'); button(B.main(), 'ĐÀO TIẾP', 54); soft(B.second(), 'Bộ tem'); giftBtn(); soft(B.third(), muted ? 'Bật tiếng' : 'Tắt tiếng'); },
+    draw() { drawPlay(false); shade(.72); text('Tạm dừng', W / 2, H * .38, 76, '#ffffff'); text('Chuyến bay tạm hoãn vì lý do cá nhân', W / 2, H * .38 + 76, 30, '#ffffff'); button(B.main(), 'VỚT TIẾP', 54); soft(B.second(), 'Bộ tem'); giftBtn(); soft(B.third(), muted ? 'Bật tiếng' : 'Tắt tiếng'); },
   },
   store: { // between levels
     update(dt) {
@@ -423,7 +430,7 @@ const scenes = {
       label(s.record ? `Kỷ lục mới: qua ${save.best} màn!` : `Kỷ lục: qua ${save.best} màn`, W / 2, 344, 32, INK, s.record ? '#ffef5c' : '#dfe6ea');
       text(f.length ? `${f.length} tem mới` : 'Ván này chưa có tem mới', W / 2, 414, 36, INK); show.forEach((k, i) => { const n = Math.min(5, show.length - Math.floor(i / 5) * 5), x = W / 2 + (i % 5 - (n - 1) / 2) * 124, y = 500 + Math.floor(i / 5) * 148; stamp(ctx, k, x, y, 48); const z = Math.min(22, 22 * 116 / (ctx.font = `800 22px ${FONT}`, ctx.measureText(k.name).width)); text(k.name, x, y + 66, z, INK); }); if (!f.length) at(ctx, W / 2, 530, 1.6, sock);
       const y = H - 440; label(`Điểm: ${num(have)}${have > s.points ? ` (+${num(have - s.points)})` : ''}`, W / 2, y, 30, INK, '#ffef5c'); text(`${save.cards.length}/86 tem · ${whole()}/5 châu`, W / 2, y + 50, 26, INK); text(playsText(), W / 2, y + 88, 25, '#4b6478');
-      mainBtn('ĐÀO VÁN NỮA', 48); soft(B.second(), 'Bộ tem'); giftBtn(); soft(B.third(), 'Màn đầu');
+      mainBtn('BAY VÁN NỮA', 48); soft(B.second(), 'Bộ tem'); giftBtn(); soft(B.third(), 'Màn đầu');
     },
   },
   album: {

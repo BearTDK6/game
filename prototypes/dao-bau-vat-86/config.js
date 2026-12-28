@@ -79,7 +79,7 @@ window.CONFIG = {
   heavy_fee: { value: 50, min: 0, max: 500, step: 5 }, // money heavy luggage takes
   trouble_value: { value: 1, min: 0, max: 100, step: 1 }, // money the rest of it brings
   // The shop.
-  bomb_start: { value: 1, min: 0, max: 9, step: 1 }, // dynamite at the start of a run
+  bomb_start: { value: 1, min: 0, max: 9, step: 1 }, // rope cuts at the start of a run
   bomb_cost: { value: 110, min: 0, max: 2000, step: 10 }, // money
   drink_cost: { value: 180, min: 0, max: 2000, step: 10 }, // money
   time_cost: { value: 140, min: 0, max: 2000, step: 10 }, // money

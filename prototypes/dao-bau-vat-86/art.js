@@ -82,6 +82,7 @@ function sidePlane(g, x, y, t, strain = 0) { // seen from the side, with the win
   for (let i = 0; i < 3; i++) circle(g, -44 + i * 20, -14, 6, '#5ad1f0');
   rr(g, -34, 2, 78, 15, 7, '#c9283e'); rr(g, -34, -1, 78, 13, 6, '#ff4d5e');
   rr(g, -15, 24, 30, 16, 5, INK); circle(g, 0, 36, 9, '#8fa5b5'); circle(g, 0, 36, 4, INK);
+  for (const x of [-40, 40]) line(g, [x, 18, x + 4, 46], '#8fa5b5', 6); g.beginPath(); g.moveTo(-74, 44); g.lineTo(72, 44); g.quadraticCurveTo(92, 42, 88, 52); g.quadraticCurveTo(70, 62, -60, 60); g.quadraticCurveTo(-76, 56, -74, 44); g.fillStyle = '#ffffff'; g.fill(); rr(g, -66, 51, 146, 5, 2, '#ff4d5e'); // it lands on water
   rr(g, 82, -9, 12, 16, 6, INK); const w = Math.cos(t * 42) * 40; g.globalAlpha = .35; g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(96, -1, 7, 42, 0, 0, 7); g.fill(); g.globalAlpha = 1; rr(g, 93, -1 - Math.abs(w), 6, Math.abs(w) * 2, 3, INK);
   g.restore();
 }
@@ -90,14 +91,25 @@ function claw(g, x, y, a, shut) { // the rope ends at (0,0); the arms close on a
   for (const d of [-1, 1]) { g.save(); g.rotate(-d * (shut ? .05 : .42)); g.beginPath(); g.moveTo(d * 3, 0); g.quadraticCurveTo(d * 25, 8, d * 17, 31); g.lineTo(d * 5, 36); g.strokeStyle = INK; g.lineWidth = 11; g.lineCap = g.lineJoin = 'round'; g.stroke(); g.strokeStyle = '#dfe6ea'; g.lineWidth = 5; g.stroke(); g.restore(); }
   g.restore();
 }
-const WRAP = [['#1fa99a', '#14796e', '#ffe45c'], ['#ffc928', '#cf9208', '#d92f42'], ['#ff8fb8', '#cf5a88', '#ffffff'], ['#6cc04f', '#458a30', '#ffe45c']]; // paper, its shade, ribbon: they tell nothing about the inside
-function box(g, n, lid = 0) { // a mystery gift: three builds, four papers, always a question mark; lid 0 shut .. 1 thrown open
-  const [c, d, b] = WRAP[Math.floor(hash(n) * 4)], w = [38, 31, 45][Math.floor(hash(n + 7) * 3)], h = w === 31 ? 62 : w === 45 ? 42 : 52, y = 48 - h;
-  rr(g, -w, y, w * 2, h, 5, c); rr(g, w * .45, y, w * .55, h, [0, 5, 5, 0], d); rr(g, -w * .62, y, 11, h, 0, b); circle(g, w * .14, y + h * .56, Math.min(19, h * .4), '#ffffff');
-  g.font = '900 30px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = INK; g.fillText('?', w * .14, y + h * .58);
-  g.save(); g.translate(0, y - lid * 46); g.rotate(lid * .5); rr(g, -w - 5, -15, w * 2 + 10, 18, 5, c); rr(g, -w - 5, -1, w * 2 + 10, 4, 2, d); rr(g, -w * .62, -15, 11, 18, 0, b);
-  for (const q of [-1, 1]) { g.beginPath(); g.moveTo(0, -14); g.quadraticCurveTo(q * 9, -40, q * 25, -32); g.quadraticCurveTo(q * 31, -17, 0, -14); g.fillStyle = b; g.fill(); } circle(g, 0, -15, 5.5, b); g.restore();
+const WRAP = [['#1fa99a', '#14796e', '#ffe45c'], ['#ffc928', '#cf9208', '#d92f42'], ['#ff8f5a', '#cf6230', '#ffffff'], ['#d98f4e', '#a5642c', '#ffe45c']]; // paint, its shade, strap: they tell nothing about the inside
+function box(g, n, lid = 0) { // lost cargo: a crate, a barrel or a sea chest, always with a question mark; lid 0 shut .. 1 thrown open
+  const [c, d, b] = WRAP[Math.floor(hash(n) * 4)], kind = Math.floor(hash(n + 7) * 3), w = [41, 33, 46][kind], y = [-32, -36, -14][kind], h = 48 - y;
+  if (kind === 1) { g.beginPath(); g.moveTo(-w + 5, y); g.quadraticCurveTo(-w - 9, y + h / 2, -w + 5, 48); g.lineTo(w - 5, 48); g.quadraticCurveTo(w + 9, y + h / 2, w - 5, y); g.closePath(); g.fillStyle = c; g.fill(); g.save(); g.clip(); g.fillStyle = d; g.fillRect(w * .45, y, w, h); g.fillStyle = b; g.fillRect(-50, y + 12, 100, 8); g.fillRect(-50, 28, 100, 8); g.restore(); }
+  else {
+    rr(g, -w, y, w * 2, h, kind ? 9 : 3, c); rr(g, w * .5, y, w * .5, h, [0, kind ? 9 : 3, kind ? 9 : 3, 0], d);
+    if (kind) { for (const x of [-30, 22]) rr(g, x, y, 9, h, 0, b); for (const q of [-1, 1]) rr(g, q * w - 5, y + 18, 10, 20, 4, INK); }
+    else { for (let i = 1; i < 4; i++) rr(g, -w, y + i * h / 4 - 1.5, w * 2, 3, 0, d); for (const x of [-w, w - 11]) rr(g, x, y, 11, h, 2, b); }
+  }
+  circle(g, 0, y + h * .56, Math.min(20, h * .36), '#ffffff'); g.font = '900 30px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = INK; g.fillText('?', 0, y + h * .59);
+  g.save(); g.translate(0, y - lid * 46); g.rotate(lid * .5); rr(g, -w - 3, -11, w * 2 + 6, 14, kind ? 7 : 3, c); rr(g, -w - 3, -2, w * 2 + 6, 5, 2, d); rr(g, -9, -15, 18, 8, 3, b); g.restore();
 }
+function swimmer(g, shark, t) { // carries the runaway cargo on its back; faces right
+  const f = Math.sin(t * 11) * 7;
+  if (shark) { poly(g, [-44, 4, -74, -16 + f, -66, 4, -74, 22 + f], '#5f7f99'); g.beginPath(); g.moveTo(-50, 4); g.quadraticCurveTo(0, -30, 62, 2); g.quadraticCurveTo(10, 32, -50, 4); g.fillStyle = '#7f9fb8'; g.fill(); g.beginPath(); g.moveTo(-34, 9); g.quadraticCurveTo(10, 14, 58, 5); g.quadraticCurveTo(10, 30, -34, 9); g.fillStyle = '#eef5fa'; g.fill(); poly(g, [-4, 14, -20, 36, 14, 15], '#5f7f99'); poly(g, [34, 9, 38, 15, 42, 8, 46, 13, 49, 7], '#ffffff'); }
+  else { for (const [x, q] of [[-26, 1], [22, -1]]) { g.save(); g.translate(x, 10); g.rotate(q * f * .06); g.beginPath(); g.ellipse(0, 9, 9, 17, .4, 0, 7); g.fillStyle = '#3aa66a'; g.fill(); g.restore(); } g.beginPath(); g.ellipse(50, -2, 16, 12, 0, 0, 7); g.fillStyle = '#5cc987'; g.fill(); g.beginPath(); g.ellipse(0, 2, 42, 17, 0, 0, 7); g.fillStyle = '#2f7d52'; g.fill(); for (const x of [-22, 0, 22]) poly(g, [x - 9, 0, x - 4, -9, x + 5, -9, x + 10, 0, x + 4, 9, x - 5, 9], '#7ed957'); }
+  circle(g, shark ? 42 : 54, shark ? -5 : -5, 3.6, INK);
+}
+
 const stampCache = {};
 function stamp(g, k, x, y, r) { // a postage stamp with a toothed edge: the country's landmark, or its real picture; r is half its height
   const im = pic('cards', k.id), s = r > 60 ? 340 : 130, key = k.id + s + (im ? 'p' : '');
@@ -144,7 +156,7 @@ const TROUBLE = {
 };
 function sock(g) { poly(g, [-14, -34, 12, -34, 12, 2, 32, 14, 28, 30, 4, 30, -14, 12], '#ff7bac'); rr(g, -16, -40, 30, 11, 4, '#ffffff'); line(g, [-12, -18, 11, -18], '#ffffff', 5); line(g, [-12, -6, 11, -6], '#ffffff', 5); }
 const GOODS = {
-  bomb(g) { line(g, [6, -30, 14, -44, 28, -42], INK, 4); poly(g, [28, -54, 32, -45, 42, -42, 32, -38, 28, -29, 24, -38, 15, -42, 24, -45], '#ffd23f'); for (const x of [-24, 0, 24]) { rr(g, x - 11, -30, 22, 72, 6, x ? '#e02437' : '#ff4d5e'); rr(g, x - 11, -30, 22, 9, [6, 6, 0, 0], '#ffb3a8'); } rr(g, -37, -4, 74, 13, 3, INK); },
+  bomb(g) { for (const q of [-1, 1]) { line(g, [q * -15, 12, q * 20, -44], q > 0 ? '#dfe6ea' : '#b9c6cf', 11); g.beginPath(); g.ellipse(q * -20, 27, 13, 16, q * .4, 0, 7); g.strokeStyle = '#e02437'; g.lineWidth = 9; g.stroke(); } circle(g, 0, -12, 5, INK); line(g, [-44, -30, -14, -30], '#e8c98a', 6); line(g, [15, -30, 44, -30], '#e8c98a', 6); }, // scissors: they cut the rope
   drink(g) { rr(g, -23, -42, 46, 86, 9, '#2474e5'); rr(g, -20, -46, 40, 9, 4, '#dfe6ea'); rr(g, -20, 38, 40, 8, 4, '#dfe6ea'); poly(g, [6, -30, -15, 6, -2, 6, -7, 32, 16, -6, 2, -6], '#ffd23f'); },
   time(g) { rr(g, -7, -49, 14, 13, 3, INK); circle(g, 0, 5, 40, '#2f9e64'); circle(g, 0, 5, 31, PAPER); g.beginPath(); g.moveTo(0, 5); g.arc(0, 5, 25, -1.57, .5); g.fillStyle = '#a7ecc6'; g.fill(); line(g, [0, -13, 0, 5, 14, 12], INK, 6); },
 };
